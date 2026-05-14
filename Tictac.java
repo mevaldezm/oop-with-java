@@ -1,4 +1,6 @@
 import java.util.Random;
+import java.util.ArrayList;
+import java.util.List;
 
 enum Mark {
 
@@ -26,12 +28,14 @@ enum Winner {
     USER,
     DRAW
 }
+
 class GameOptions {
 
     public char userMark;
     public char gameMark;
     public char starter;
 }
+
 class TicTac {
 
     private Mark[][] grid;
@@ -42,20 +46,21 @@ class TicTac {
     public static final int ROWS = 3;
     public static final int COLS = 3;
     public static final int CELLS = 9;
+
+    private final Random rand = new Random();
+
     //
     public TicTac() {
 
         grid = new Mark[ROWS][COLS];
         cols = new char[] { 'A', 'B', 'C' };
 
-        for (int n = 0; n < ROWS; ++n)
-            for (int m = 0; m < COLS; ++m)
-                grid[n][m] = Mark.EMPTY;
+        reset();
     }
 
     public String rightPad(String str, char pad, int padLen) {
 
-        var sb = new StringBuffer(str);
+        StringBuilder sb = new StringBuilder(str);
         //
         for (int index = 0; index < padLen; index++) {
             sb.append(pad);
@@ -64,70 +69,50 @@ class TicTac {
     }
 
     private Winner markToWinner(Mark mark) {
-        Winner winner = Winner.NONE;
-
         switch (mark) {
             case CROSS:
-                winner = userMark == Mark.CROSS ? Winner.USER : Winner.GAME;
-                break;
+                return userMark == Mark.CROSS ? Winner.USER : Winner.GAME;
             case NOUGHT:
-                winner = userMark == Mark.NOUGHT ? Winner.USER : Winner.GAME;
-                break;
-            case EMPTY:
-                winner = Winner.NONE;
-                break;
+                return userMark == Mark.NOUGHT ? Winner.USER : Winner.GAME;
             default:
-                break;
+                return Winner.NONE;
         }
-        return winner;
     }
 
     private int getCol(char val) {
-
-        int col = 0;
-
-        for (int n = 0; n < COLS; ++n)
-            if (cols[n] == val) {
-                col = n;
-                break;
-            }
-        return col;
+        int col = Character.toUpperCase(val) - 'A';
+        return (col >= 0 && col < COLS) ? col : -1;
     }
 
     public void play() {
 
-        int count = 0;
+        List<int[]> emptyCells = new ArrayList<>();
 
-        Random rand = new Random();
-
-        while (count < CELLS) {
-
-            int row = rand.nextInt(ROWS);
-            int col = rand.nextInt(COLS);
-            //
-            Mark mark = grid[row][col];
-
-            if (mark == Mark.EMPTY) {
-                grid[row][col] = gameMark;
-                break;
+        for (int r = 0; r < ROWS; r++) {
+            for (int c = 0; c < COLS; c++) {
+                if (grid[r][c] == Mark.EMPTY) {
+                    emptyCells.add(new int[] { r, c });
+                }
             }
-            count++;
+        }
+
+        if (!emptyCells.isEmpty()) {
+            int[] cell = emptyCells.get(rand.nextInt(emptyCells.size()));
+            grid[cell[0]][cell[1]] = gameMark;
         }
     }
 
     public boolean play(final String cell) {
-
-        int col = getCol(cell.toUpperCase().charAt(0));
-        int row = Integer.parseInt(cell.substring(1));
-
-        row--; // matrix row
-
-        if (col < 0 || col > 2)
+        if (cell == null || cell.length() < 2)
             return false;
 
-        Mark mark = grid[row][col];
+        int col = getCol(cell.charAt(0));
+        int row = Integer.parseInt(cell.substring(1)) - 1;
 
-        if (mark == Mark.EMPTY) {
+        if (col < 0 || col >= COLS || row < 0 || row >= ROWS)
+            return false;
+
+        if (grid[row][col] == Mark.EMPTY) {
             grid[row][col] = userMark;
             return true;
         }
@@ -151,19 +136,19 @@ class TicTac {
     public Winner checkWinner() {
         // check rows
         for (int n = 0; n < ROWS; n++)
-            if (grid[n][0] == grid[n][1] && grid[n][0] == grid[n][2])
+            if (grid[n][0] != Mark.EMPTY && grid[n][0] == grid[n][1] && grid[n][0] == grid[n][2])
                 return markToWinner(grid[n][0]);
 
         // check columns
         for (int n = 0; n < COLS; n++)
-            if (grid[0][n] == grid[1][n] && grid[0][n] == grid[2][n])
+            if (grid[0][n] != Mark.EMPTY && grid[0][n] == grid[1][n] && grid[0][n] == grid[2][n])
                 return markToWinner(grid[0][n]);
 
         // check diagonal
-        if (grid[0][0] == grid[1][1] && grid[1][1] == grid[2][2])
+        if (grid[0][0] != Mark.EMPTY && grid[0][0] == grid[1][1] && grid[1][1] == grid[2][2])
             return markToWinner(grid[0][0]);
 
-        if (grid[0][2] == grid[1][1] && grid[1][1] == grid[2][0])
+        if (grid[0][2] != Mark.EMPTY && grid[0][2] == grid[1][1] && grid[1][1] == grid[2][0])
             return markToWinner(grid[0][2]);
 
         return Winner.NONE;
@@ -231,7 +216,7 @@ class TicTac {
 
     public void print() {
 
-        String devider = rightPad("-", '-', 14);
+        String divider = rightPad("-", '-', 14);
 
         System.out.println();
 
@@ -239,7 +224,7 @@ class TicTac {
             System.out.printf("   %c", c);
         }
         System.out.println();
-        System.out.println(devider);
+        System.out.println(divider);
 
         for (short r = 0; r < ROWS; ++r) {
             System.out.print((r + 1) + " | ");
@@ -247,7 +232,7 @@ class TicTac {
                 System.out.print((grid[r][c]) + " | ");
             System.out.println();
         }
-        System.out.println(devider);
+        System.out.println(divider);
 
     }
 

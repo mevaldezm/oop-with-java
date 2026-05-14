@@ -3,6 +3,7 @@ import java.util.Scanner;
 class TicTacToe {
 
     static int game_count = 0;
+    private static final Scanner scan = new Scanner(System.in);
 
     public static void main(String[] args) {
 
@@ -11,9 +12,7 @@ class TicTacToe {
         while (true) {
             menu(options);
             play(options);
-
-        } // while
-
+        }
     }
 
     public static final void println(Object obj) {
@@ -26,7 +25,6 @@ class TicTacToe {
 
     public static void menu(GameOptions options) {
         char choice = 'N';
-        Scanner scan = new Scanner(System.in);
 
         if (game_count > 0) {
 
@@ -48,10 +46,8 @@ class TicTacToe {
                 bye();
             }
 
-        } while (options.userMark != 'X' &&
-                options.userMark != 'O' &&
-                options.userMark != 'Q');
-        //
+        } while (options.userMark != 'X' && options.userMark != 'O');
+        
         do {
             print("Enter (Y) to play first, (N) for computer: ");
             options.starter = scan.next().toUpperCase().charAt(0);
@@ -60,40 +56,40 @@ class TicTacToe {
                 bye();
             }
 
-        } while (options.starter != 'Y' &&
-                options.starter != 'N' &&
-                options.userMark != 'Q');
+        } while (options.starter != 'Y' && options.starter != 'N');
 
     } // menu
 
     public static void play(final GameOptions options) {
 
         TicTac tic = new TicTac();
-        String cell = "";
         Winner winner = Winner.NONE;
-        Scanner scan = new Scanner(System.in);
+        int moves = 0;
 
         tic.setMarks(options.userMark);
 
         if (options.starter == 'N') {
             tic.play();
+            moves++;
         }
 
         tic.print();
 
-        for (short i = 0; i < TicTac.CELLS; i++) {
+        while (moves < TicTac.CELLS) {
 
             System.out.print("\nEnter a cell (A1, B2,...): ");
-            cell = scan.next().toUpperCase();
+            String cell = scan.next().toUpperCase();
 
-            if (cell.charAt(0) == 'Q')
+            if (cell.length() > 0 && cell.charAt(0) == 'Q')
                 bye();
 
             if (tic.play(cell)) {
+                moves++;
                 winner = tic.checkWinner();
 
-                if (winner == Winner.NONE) {
+                if (winner == Winner.NONE && moves < TicTac.CELLS) {
                     tic.play();
+                    moves++;
                     winner = tic.checkWinner();
                 }
                 tic.print();
@@ -102,19 +98,15 @@ class TicTacToe {
                     println("You won !!");
                     return;
                 } else if (winner == Winner.GAME) {
-                    print("Computer won!!");
-                    return;
-                } else if (winner == Winner.DRAW) {
-                    println("Draw. Neither won !!");
+                    println("Computer won!!");
                     return;
                 }
             } else {
-                println("You entered a wrong cell: ");
-                i--;
+                println("You entered an invalid or occupied cell. Try again.");
             }
-
-        } // for
-        tic.reset();
+        }
+        
+        println("Draw. Neither won !!");
     } // play
 
     public static void bye() {
