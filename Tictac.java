@@ -1,12 +1,36 @@
+
 import java.util.Random;
 import java.util.ArrayList;
 import java.util.List;
 
+enum Winner {
+    None,
+    Game,
+    User,
+    Draw;
+
+    @Override
+    public String toString() {
+        switch (this) {
+            case None:
+                return "None";
+            case Game:
+                return "Game";
+            case User:
+                return "User";
+            case Draw:
+                return "Draw";
+            default:
+                return "Unknown";
+        }
+    }
+}
+
 enum Mark {
 
-    EMPTY(' '),
-    NOUGHT('O'),
-    CROSS('X');
+    Empty(' '),
+    Nought('O'),
+    Cross('X');
 
     private char mark;
 
@@ -19,21 +43,6 @@ enum Mark {
 
         return String.valueOf(mark);
     }
-
-}
-
-enum Winner {
-    NONE,
-    GAME,
-    USER,
-    DRAW
-}
-
-class GameOptions {
-
-    public char userMark;
-    public char gameMark;
-    public char starter;
 }
 
 class TicTac {
@@ -43,9 +52,12 @@ class TicTac {
     private Mark userMark;
     private Mark gameMark;
     //
-    public static final int ROWS = 3;
-    public static final int COLS = 3;
-    public static final int CELLS = 9;
+    private final int ROWS = 3;
+    private final int COLS = 3;
+
+    public final int getNumCells() {
+        return ROWS * COLS;
+    }
 
     private final Random rand = new Random();
 
@@ -54,7 +66,6 @@ class TicTac {
 
         grid = new Mark[ROWS][COLS];
         cols = new char[] { 'A', 'B', 'C' };
-
         reset();
     }
 
@@ -68,17 +79,6 @@ class TicTac {
         return sb.toString();
     }
 
-    private Winner markToWinner(Mark mark) {
-        switch (mark) {
-            case CROSS:
-                return userMark == Mark.CROSS ? Winner.USER : Winner.GAME;
-            case NOUGHT:
-                return userMark == Mark.NOUGHT ? Winner.USER : Winner.GAME;
-            default:
-                return Winner.NONE;
-        }
-    }
-
     private int getCol(char val) {
         int col = Character.toUpperCase(val) - 'A';
         return (col >= 0 && col < COLS) ? col : -1;
@@ -90,7 +90,7 @@ class TicTac {
 
         for (int r = 0; r < ROWS; r++) {
             for (int c = 0; c < COLS; c++) {
-                if (grid[r][c] == Mark.EMPTY) {
+                if (grid[r][c] == Mark.Empty) {
                     emptyCells.add(new int[] { r, c });
                 }
             }
@@ -112,7 +112,7 @@ class TicTac {
         if (col < 0 || col >= COLS || row < 0 || row >= ROWS)
             return false;
 
-        if (grid[row][col] == Mark.EMPTY) {
+        if (grid[row][col] == Mark.Empty) {
             grid[row][col] = userMark;
             return true;
         }
@@ -122,54 +122,59 @@ class TicTac {
     public void setMarks(char mark) {
         switch (mark) {
             case 'X':
-                userMark = Mark.CROSS;
+                userMark = Mark.Cross;
                 break;
             case 'O':
-                userMark = Mark.NOUGHT;
+                userMark = Mark.Nought;
                 break;
             default:
                 break;
         }
-        gameMark = userMark == Mark.NOUGHT ? Mark.CROSS : Mark.NOUGHT;
+        gameMark = userMark == Mark.Nought ? Mark.Cross : Mark.Nought;
+    }
+
+    private Winner markToWinner(Mark mark) {
+        return mark == userMark ? Winner.User : Winner.Game;
     }
 
     public Winner checkWinner() {
+
         // check rows
-        for (int n = 0; n < ROWS; n++)
-            if (grid[n][0] != Mark.EMPTY && grid[n][0] == grid[n][1] && grid[n][0] == grid[n][2])
+        for (short n = 0; n < ROWS; n++)
+            if (grid[n][0] != Mark.Empty && grid[n][0] == grid[n][1] && grid[n][0] == grid[n][2])
                 return markToWinner(grid[n][0]);
 
         // check columns
-        for (int n = 0; n < COLS; n++)
-            if (grid[0][n] != Mark.EMPTY && grid[0][n] == grid[1][n] && grid[0][n] == grid[2][n])
+        for (short n = 0; n < COLS; n++)
+            if (grid[0][n] != Mark.Empty && grid[0][n] == grid[1][n] && grid[0][n] == grid[2][n])
                 return markToWinner(grid[0][n]);
 
         // check diagonal
-        if (grid[0][0] != Mark.EMPTY && grid[0][0] == grid[1][1] && grid[1][1] == grid[2][2])
+        if (grid[0][0] != Mark.Empty && grid[0][0] == grid[1][1] && grid[1][1] == grid[2][2])
             return markToWinner(grid[0][0]);
 
-        if (grid[0][2] != Mark.EMPTY && grid[0][2] == grid[1][1] && grid[1][1] == grid[2][0])
+        if (grid[0][2] != Mark.Empty && grid[0][2] == grid[1][1] && grid[1][1] == grid[2][0])
             return markToWinner(grid[0][2]);
 
-        return Winner.NONE;
+        return Winner.None;
     }
 
     public void reset() {
-        for (int n = 0; n < ROWS; ++n)
-            for (int m = 0; m < COLS; ++m)
-                grid[n][m] = Mark.EMPTY;
+        for (short n = 0; n < ROWS; ++n)
+            for (short m = 0; m < COLS; ++m)
+                grid[n][m] = Mark.Empty;
     }
 
     boolean placeMark(Mark smark, Mark mark) {
         // Check rows
         for (short n = 0; n < ROWS; n++) {
-            if (grid[n][0] == smark && grid[n][1] == smark && grid[n][2] == Mark.EMPTY) {
+            if (grid[n][0] == smark && grid[n][1] == smark && grid[n][2] == Mark.Empty) {
                 grid[n][2] = mark;
                 return true;
-            } else if (grid[n][0] == Mark.EMPTY && grid[n][1] == smark && grid[n][2] == smark) {
+            } else if (grid[n][0] == Mark.Empty && grid[n][1] == smark && grid[n][2] == smark) {
                 grid[n][0] = mark;
                 return true;
-            } else if (grid[n][0] == smark && grid[n][1] == Mark.EMPTY && grid[n][2] == smark) {
+            } else if (grid[n][0] == smark && grid[n][1] == Mark.Empty && grid[n][2] == smark) {
                 grid[n][1] = mark;
                 return true;
             }
@@ -177,37 +182,37 @@ class TicTac {
 
         // check columns
         for (short n = 0; n < COLS; n++) {
-            if (grid[0][n] == smark && grid[1][n] == smark && grid[2][n] == Mark.EMPTY) {
+            if (grid[0][n] == smark && grid[1][n] == smark && grid[2][n] == Mark.Empty) {
                 grid[2][n] = mark;
                 return true;
-            } else if (grid[0][n] == Mark.EMPTY && grid[1][n] == smark && grid[2][n] == smark) {
+            } else if (grid[0][n] == Mark.Empty && grid[1][n] == smark && grid[2][n] == smark) {
                 grid[0][n] = mark;
                 return true;
-            } else if (grid[0][n] == smark && grid[1][n] == Mark.EMPTY && grid[2][n] == smark) {
+            } else if (grid[0][n] == smark && grid[1][n] == Mark.Empty && grid[2][n] == smark) {
                 grid[1][n] = mark;
                 return true;
             }
         } // for
 
         // check diagonal downward
-        if (grid[0][0] == Mark.EMPTY && grid[1][1] == smark && grid[2][2] == smark) {
+        if (grid[0][0] == Mark.Empty && grid[1][1] == smark && grid[2][2] == smark) {
             grid[0][0] = mark;
             return true;
-        } else if (grid[0][0] == smark && grid[1][1] == Mark.EMPTY && grid[2][2] == smark) {
+        } else if (grid[0][0] == smark && grid[1][1] == Mark.Empty && grid[2][2] == smark) {
             grid[1][1] = mark;
             return true;
-        } else if (grid[0][0] == smark && grid[1][1] == smark && grid[2][2] == Mark.EMPTY) {
+        } else if (grid[0][0] == smark && grid[1][1] == smark && grid[2][2] == Mark.Empty) {
             grid[2][2] = mark;
             return true;
         }
         // check diagonal upward
-        if (grid[2][0] == Mark.EMPTY && grid[1][1] == smark && grid[0][2] == smark) {
+        if (grid[2][0] == Mark.Empty && grid[1][1] == smark && grid[0][2] == smark) {
             grid[2][0] = mark;
             return true;
-        } else if (grid[2][0] == smark && grid[1][1] == Mark.EMPTY && grid[0][2] == smark) {
+        } else if (grid[2][0] == smark && grid[1][1] == Mark.Empty && grid[0][2] == smark) {
             grid[1][1] = mark;
             return true;
-        } else if (grid[2][0] == smark && grid[1][1] == smark && grid[0][2] == Mark.EMPTY) {
+        } else if (grid[2][0] == smark && grid[1][1] == smark && grid[0][2] == Mark.Empty) {
             grid[0][2] = mark;
             return true;
         }
