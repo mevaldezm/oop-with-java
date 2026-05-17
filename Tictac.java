@@ -4,25 +4,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 enum Winner {
-    None,
-    Game,
-    User,
-    Draw;
+    None('N'),
+    Game('G'),
+    User('U'),
+    Draw('D');
+
+    char win;
+
+    Winner(char win) {
+        this.win = win;
+    }
 
     @Override
     public String toString() {
-        switch (this) {
-            case None:
-                return "None";
-            case Game:
-                return "Game";
-            case User:
-                return "User";
-            case Draw:
-                return "Draw";
-            default:
-                return "Unknown";
-        }
+
+        return String.valueOf(this.name());
     }
 }
 
@@ -32,9 +28,9 @@ enum Mark {
     Nought('O'),
     Cross('X');
 
-    private char mark;
+    char mark;
 
-    private Mark(char mark) {
+    Mark(char mark) {
         this.mark = mark;
     }
 
