@@ -2,7 +2,7 @@ import java.util.Scanner;
 
 class TicTacToe {
 
-    static int game_count = 0;
+    static int gameCount = 0;
     private static final Scanner scan = new Scanner(System.in);
 
     public static void main(String[] args) {
@@ -26,7 +26,7 @@ class TicTacToe {
     public static void menu(GameOptions options) {
         char choice = 'N';
 
-        if (game_count > 0) {
+        if (gameCount > 0) {
 
             print("\nKeep playing, (Y, N)?: ");
             choice = scan.next().toUpperCase().charAt(0);
@@ -35,7 +35,7 @@ class TicTacToe {
                 bye();
         }
 
-        game_count++;
+        gameCount++;
         println("Enter (Q) at any prompt to quit");
 
         do {
@@ -47,7 +47,7 @@ class TicTacToe {
             }
 
         } while (options.userMark != 'X' && options.userMark != 'O');
-        
+
         do {
             print("Enter (Y) to play first, (N) for computer: ");
             options.starter = scan.next().toUpperCase().charAt(0);
@@ -63,7 +63,7 @@ class TicTacToe {
     public static void play(final GameOptions options) {
 
         TicTac tic = new TicTac();
-        Winner winner = Winner.NONE;
+        Winner winner = Winner.None;
         int moves = 0;
 
         tic.setMarks(options.userMark);
@@ -75,7 +75,7 @@ class TicTacToe {
 
         tic.print();
 
-        while (moves < TicTac.CELLS) {
+        while (moves < tic.getNumCells()) {
 
             System.out.print("\nEnter a cell (A1, B2,...): ");
             String cell = scan.next().toUpperCase();
@@ -87,17 +87,17 @@ class TicTacToe {
                 moves++;
                 winner = tic.checkWinner();
 
-                if (winner == Winner.NONE && moves < TicTac.CELLS) {
+                if (winner == Winner.None && moves < tic.getNumCells()) {
                     tic.play();
                     moves++;
                     winner = tic.checkWinner();
                 }
                 tic.print();
 
-                if (winner == Winner.USER) {
+                if (winner == Winner.User) {
                     println("You won !!");
                     return;
-                } else if (winner == Winner.GAME) {
+                } else if (winner == Winner.Game) {
                     println("Computer won!!");
                     return;
                 }
@@ -105,7 +105,7 @@ class TicTacToe {
                 println("You entered an invalid or occupied cell. Try again.");
             }
         }
-        
+
         println("Draw. Neither won !!");
     } // play
 
