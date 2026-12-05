@@ -77,7 +77,7 @@ public class ConsoleUI implements GameUI {
         System.out.print(formatBoard(board));
     }
 
-    static String formatBoard(GameBoard board) {
+    private static String formatBoard(GameBoard board) {
         StringBuilder sb = new StringBuilder();
         String divider = "-".repeat(15);
 

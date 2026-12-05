@@ -6,5 +6,9 @@ public interface Player {
 
     Mark getMark();
 
-    GamePiece move(String cell, GameBoard board);
+    GamePiece nextMove(GameBoard board);
+
+    default void onOpponentMove(GamePiece move) {
+        // Optional hook for players that need to be notified of opponent moves (e.g. RemotePlayer)
+    }
 }

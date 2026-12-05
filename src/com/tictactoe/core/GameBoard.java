@@ -23,6 +23,13 @@ public class GameBoard {
         return ROW_NAMES[row];
     }
 
+    public static String toCellName(int row, int col) {
+        if (row < 0 || row >= ROWS || col < 0 || col >= COLS) {
+            return null;
+        }
+        return "" + COLUMN_NAMES[col] + ROW_NAMES[row];
+    }
+
     public boolean canMarkCell(String cell) {
         int row = getRow(cell);
         int col = getCol(cell);

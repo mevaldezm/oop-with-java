@@ -7,7 +7,6 @@ import com.tictactoe.core.GamePiece;
 import com.tictactoe.core.Mark;
 import com.tictactoe.core.Player;
 import com.tictactoe.core.UserPlayer;
-import com.tictactoe.core.Winner;
 import com.tictactoe.ui.GameUI;
 
 public class GameEngine {
@@ -39,56 +38,47 @@ public class GameEngine {
     }
 
     public boolean play(final GameOptions options) {
-        GameBoard board = new GameBoard();
         Mark userMark = options.userMark();
         Mark compMark = (userMark == Mark.Nought) ? Mark.Cross : Mark.Nought;
 
-        Player user = new UserPlayer("You", userMark);
+        Player user = new UserPlayer("You", userMark, ui::promptCell, ui::showMessage);
         Player computer = new ComputerPlayer("Computer", compMark);
 
-        if (!options.userStarts()) {
-            board.placePiece(computer.move(null, board));
-        }
+        return options.userStarts() ? play(user, computer) : play(computer, user);
+    }
+
+    public boolean play(Player first, Player second) {
+        GameBoard board = new GameBoard();
+        Player current = first;
+        Player other = second;
 
         ui.showBoard(board);
 
         while (!board.isFull()) {
-            String cell = ui.promptCell();
-            if (cell == null) {
+            GamePiece move = current.nextMove(board);
+            if (move == null) {
                 return false;
             }
 
-            GamePiece userMove = user.move(cell, board);
-            if (userMove != null && board.placePiece(userMove)) {
-                Winner winner = checkWinner(board, userMark);
-
-                if (winner == Winner.None && !board.isFull()) {
-                    board.placePiece(computer.move(null, board));
-                    winner = checkWinner(board, userMark);
-                }
-                ui.showBoard(board);
-
-                if (winner == Winner.User) {
-                    ui.showMessage(user.getName() + " won !!");
-                    return true;
-                } else if (winner == Winner.Game) {
-                    ui.showMessage(computer.getName() + " won!!");
-                    return true;
-                }
-            } else {
-                ui.showMessage("You entered an invalid or occupied cell. Try again.");
+            if (!board.placePiece(move)) {
+                ui.showMessage("Invalid move from " + current.getName() + ".");
+                return false;
             }
+
+            other.onOpponentMove(move);
+            ui.showBoard(board);
+
+            if (board.getWinningMark() != Mark.Empty) {
+                ui.showMessage(current.getName() + " won!!");
+                return true;
+            }
+
+            Player next = other;
+            other = current;
+            current = next;
         }
 
         ui.showMessage("Draw. Neither won !!");
         return true;
-    }
-
-    private Winner checkWinner(GameBoard board, Mark userMark) {
-        Mark winningMark = board.getWinningMark();
-        if (winningMark == Mark.Empty) {
-            return Winner.None;
-        }
-        return winningMark == userMark ? Winner.User : Winner.Game;
     }
 }

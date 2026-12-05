@@ -21,7 +21,7 @@ public class ComputerPlayer implements Player {
     }
 
     @Override
-    public GamePiece move(String cell, GameBoard board) {
+    public GamePiece nextMove(GameBoard board) {
         if (board == null) {
             return null;
         }
