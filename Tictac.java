@@ -22,25 +22,6 @@ enum Winner {
     }
 }
 
-enum Mark {
-
-    Empty(' '),
-    Nought('O'),
-    Cross('X');
-
-    char mark;
-
-    Mark(char mark) {
-        this.mark = mark;
-    }
-
-    @Override
-    public String toString() {
-
-        return String.valueOf(mark);
-    }
-}
-
 class TicTac {
 
     private Mark[][] grid;
