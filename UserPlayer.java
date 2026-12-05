@@ -8,10 +8,12 @@ public class UserPlayer implements Player {
         this.mark = mark;
     }
 
+    @Override
     public Mark getMark() {
         return mark;
     }
 
+    @Override
     public String getName() {
         return name;
     }

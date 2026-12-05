@@ -3,34 +3,15 @@ import java.util.Random;
 import java.util.ArrayList;
 import java.util.List;
 
-enum Winner {
-    None('N'),
-    Game('G'),
-    User('U'),
-    Draw('D');
-
-    char win;
-
-    Winner(char win) {
-        this.win = win;
-    }
-
-    @Override
-    public String toString() {
-
-        return String.valueOf(this.name());
-    }
-}
-
 class TicTac {
 
-    private Mark[][] grid;
+    private final Mark[][] grid;
     private final char[] cols;
     private Mark userMark;
     private Mark gameMark;
     //
-    private final int ROWS = 3;
-    private final int COLS = 3;
+    private static final int ROWS = 3;
+    private static final int COLS = 3;
 
     public final int getNumCells() {
         return ROWS * COLS;
@@ -62,6 +43,9 @@ class TicTac {
     }
 
     public void play() {
+        if (placeMark(gameMark, gameMark) || placeMark(userMark, gameMark)) {
+            return;
+        }
 
         List<int[]> emptyCells = new ArrayList<>();
 
@@ -84,7 +68,12 @@ class TicTac {
             return false;
 
         int col = getCol(cell.charAt(0));
-        int row = Integer.parseInt(cell.substring(1)) - 1;
+        int row;
+        try {
+            row = Integer.parseInt(cell.substring(1)) - 1;
+        } catch (NumberFormatException e) {
+            return false;
+        }
 
         if (col < 0 || col >= COLS || row < 0 || row >= ROWS)
             return false;
@@ -142,7 +131,7 @@ class TicTac {
                 grid[n][m] = Mark.Empty;
     }
 
-    boolean placeMark(Mark smark, Mark mark) {
+    private boolean placeMark(Mark smark, Mark mark) {
         // Check rows
         for (short n = 0; n < ROWS; n++) {
             if (grid[n][0] == smark && grid[n][1] == smark && grid[n][2] == Mark.Empty) {

@@ -1,13 +1,6 @@
 
 import java.util.Scanner;
 
-class GameOptions {
-
-    char userMark;
-    char gameMark;
-    char starter;
-}
-
 class GameEngine {
 
     private int gamesPlayed = 0;
@@ -32,12 +25,10 @@ class GameEngine {
     }
 
     public void menu(GameOptions options) {
-        char choice = 'N';
-
         if (gamesPlayed > 0) {
 
             print("\nKeep playing, (Y, N)?: ");
-            choice = scan.next().toUpperCase().charAt(0);
+            char choice = scan.next().toUpperCase().charAt(0);
 
             if (choice != 'Y')
                 stop();
@@ -71,7 +62,6 @@ class GameEngine {
     public void play(final GameOptions options) {
 
         TicTac tic = new TicTac();
-        Winner winner = Winner.None;
         int moves = 0;
 
         tic.setMarks(options.userMark);
@@ -88,12 +78,12 @@ class GameEngine {
             System.out.print("\nEnter a cell (A1, B2,...): ");
             String cell = scan.next().toUpperCase();
 
-            if (cell.length() > 0 && cell.charAt(0) == 'Q')
+            if (!cell.isEmpty() && cell.charAt(0) == 'Q')
                 stop();
 
             if (tic.play(cell)) {
                 moves++;
-                winner = tic.checkWinner();
+                Winner winner = tic.checkWinner();
 
                 if (winner == Winner.None && moves < tic.getNumCells()) {
                     tic.play();
@@ -118,7 +108,9 @@ class GameEngine {
     } // play
 
     public void stop() {
-        println("Thank you for playing");
+        try (scan) {
+            println("Thank you for playing");
+        }
         System.exit(0);
     }
 

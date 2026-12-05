@@ -9,6 +9,7 @@ public class GameBoard {
 
     public GameBoard() {
         grid = new Mark[ROWS][COLS];
+        reset();
     }
 
     private String pad(String str, char pad, int padLen) {
@@ -36,11 +37,8 @@ public class GameBoard {
     }
 
     public boolean canMarkCell(String cell) {
-        if (cell == null || cell.length() < 2) {
-            return false;
-        }
-        int col = getCol(cell.charAt(0));
-        int row = Integer.parseInt(cell.substring(1)) - 1;
+        int row = getRow(cell);
+        int col = getCol(cell);
 
         if (col < 0 || col >= COLS || row < 0 || row >= ROWS) {
             return false;
@@ -49,30 +47,33 @@ public class GameBoard {
         return grid[row][col] == Mark.Empty;
     }
 
-    public String getCellAsSting(String cell) {
-        int col = getCol(cell.charAt(0));
-        int row = Integer.parseInt(cell.substring(1)) - 1;
-        return grid[row][col].toString();
+    public String getCellAsString(String cell) {
+        Mark mark = getMark(cell);
+        return mark == null ? null : mark.toString();
     }
 
     public Mark getMark(String cell) {
-        int col = getCol(cell.charAt(0));
-        int row = Integer.parseInt(cell.substring(1)) - 1;
+        int row = getRow(cell);
+        int col = getCol(cell);
+        if (col < 0 || col >= COLS || row < 0 || row >= ROWS) {
+            return null;
+        }
         return grid[row][col];
     }
 
-    public void markCell(String cell, Mark mark) {
-        int col = getCol(cell.charAt(0));
-        int row = Integer.parseInt(cell.substring(1)) - 1;
+    public boolean markCell(String cell, Mark mark) {
+        int row = getRow(cell);
+        int col = getCol(cell);
+        if (col < 0 || col >= COLS || row < 0 || row >= ROWS) {
+            return false;
+        }
         grid[row][col] = mark;
+        return true;
     }
 
     public int[] getCell(String cell) {
-        if (cell == null || cell.length() < 2) {
-            return null;
-        }
-        int col = getCol(cell.charAt(0));
-        int row = Integer.parseInt(cell.substring(1)) - 1;
+        int row = getRow(cell);
+        int col = getCol(cell);
         if (col < 0 || col >= COLS || row < 0 || row >= ROWS) {
             return null;
         }
@@ -87,13 +88,22 @@ public class GameBoard {
     }
 
     public int getRow(String cell) {
-        int row = Integer.parseInt(cell.substring(1)) - 1;
-        return row;
+        if (cell == null || cell.length() < 2) {
+            return -1;
+        }
+        try {
+            int row = Integer.parseInt(cell.substring(1)) - 1;
+            return (row >= 0 && row < ROWS) ? row : -1;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     public int getCol(String cell) {
-        int col = getCol(cell.charAt(0));
-        return col;
+        if (cell == null || cell.isEmpty()) {
+            return -1;
+        }
+        return getCol(cell.charAt(0));
     }
 
     private int getCol(char val) {
@@ -111,9 +121,9 @@ public class GameBoard {
         return true;
     }
 
-    public void reset() {
-        for (short n = 0; n < ROWS; ++n)
-            for (short m = 0; m < COLS; ++m)
+    public final void reset() {
+        for (int n = 0; n < ROWS; ++n)
+            for (int m = 0; m < COLS; ++m)
                 grid[n][m] = Mark.Empty;
     }
 

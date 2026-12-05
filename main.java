@@ -24,12 +24,10 @@ class TicTacToe {
     }
 
     public static void menu(GameOptions options) {
-        char choice = 'N';
-
         if (gameCount > 0) {
 
             print("\nKeep playing, (Y, N)?: ");
-            choice = scan.next().toUpperCase().charAt(0);
+            char choice = scan.next().toUpperCase().charAt(0);
 
             if (choice != 'Y')
                 bye();
@@ -63,7 +61,6 @@ class TicTacToe {
     public static void play(final GameOptions options) {
 
         TicTac tic = new TicTac();
-        Winner winner = Winner.None;
         int moves = 0;
 
         tic.setMarks(options.userMark);
@@ -80,12 +77,12 @@ class TicTacToe {
             System.out.print("\nEnter a cell (A1, B2,...): ");
             String cell = scan.next().toUpperCase();
 
-            if (cell.length() > 0 && cell.charAt(0) == 'Q')
+            if (!cell.isEmpty() && cell.charAt(0) == 'Q')
                 bye();
 
             if (tic.play(cell)) {
                 moves++;
-                winner = tic.checkWinner();
+                Winner winner = tic.checkWinner();
 
                 if (winner == Winner.None && moves < tic.getNumCells()) {
                     tic.play();
