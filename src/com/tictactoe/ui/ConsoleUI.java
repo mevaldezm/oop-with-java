@@ -74,23 +74,28 @@ public class ConsoleUI implements GameUI {
 
     @Override
     public void showBoard(GameBoard board) {
+        System.out.print(formatBoard(board));
+    }
+
+    static String formatBoard(GameBoard board) {
+        StringBuilder sb = new StringBuilder();
         String divider = "-".repeat(15);
 
-        System.out.println();
+        sb.append(System.lineSeparator());
         for (int c = 0; c < GameBoard.COLS; c++) {
-            System.out.print("   " + board.getColumnName(c));
+            sb.append("   ").append(board.getColumnName(c));
         }
-        System.out.println();
-        System.out.println(divider);
+        sb.append(System.lineSeparator()).append(divider).append(System.lineSeparator());
 
         for (int r = 0; r < GameBoard.ROWS; r++) {
-            System.out.print(board.getRowName(r) + " | ");
+            sb.append(board.getRowName(r)).append(" | ");
             for (int c = 0; c < GameBoard.COLS; c++) {
-                System.out.print(board.getMark(r, c) + " | ");
+                sb.append(board.getMark(r, c)).append(" | ");
             }
-            System.out.println();
+            sb.append(System.lineSeparator());
         }
-        System.out.println(divider);
+        sb.append(divider).append(System.lineSeparator());
+        return sb.toString();
     }
 
     @Override
