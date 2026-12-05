@@ -1,12 +1,7 @@
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
-
 public class ComputerPlayer implements Player {
 
     private final Mark mark;
     private final String name;
-    private final Random rand = new Random();
 
     public ComputerPlayer(String name, Mark mark) {
         this.name = name;
@@ -42,22 +37,26 @@ public class ComputerPlayer implements Player {
             return blockingMove;
         }
 
-        // 3. Pick a random empty cell
-        List<int[]> emptyCells = new ArrayList<>();
-        for (int r = 0; r < GameBoard.ROWS; r++) {
-            for (int c = 0; c < GameBoard.COLS; c++) {
-                if (board.getMark(r, c) == Mark.Empty) {
-                    emptyCells.add(new int[] { r, c });
-                }
+        // 3. Pick Center, Corners, Sides in that order
+        if (board.getMark(1, 1) == Mark.Empty) {
+            return new GamePiece(1, 1, mark);
+        }
+
+        int[][] corners = { { 0, 0 }, { 0, 2 }, { 2, 0 }, { 2, 2 } };
+        for (int[] corner : corners) {
+            if (board.getMark(corner[0], corner[1]) == Mark.Empty) {
+                return new GamePiece(corner[0], corner[1], mark);
             }
         }
 
-        if (emptyCells.isEmpty()) {
-            return null;
+        int[][] sides = { { 0, 1 }, { 1, 0 }, { 1, 2 }, { 2, 1 } };
+        for (int[] side : sides) {
+            if (board.getMark(side[0], side[1]) == Mark.Empty) {
+                return new GamePiece(side[0], side[1], mark);
+            }
         }
 
-        int[] choice = emptyCells.get(rand.nextInt(emptyCells.size()));
-        return new GamePiece(choice[0], choice[1], mark);
+        return null;
     }
 
     private GamePiece findCompletingMove(GameBoard board, Mark targetMark) {
