@@ -22,18 +22,23 @@ public class GameBoard {
     }
 
     public void show() {
+        String divider = pad("-", '-', 14);
 
-        for (int index = 0; index < rowNames.length; index++) {
-            print(pad(String.valueOf(rowNames[index]), ' ', 1));
-            for (int jindex = 0; jindex < columnNames.length; jindex++) {
-                if (grid[index][jindex] == Mark.Empty)
-                    print(pad("_", ' ', 3));
-                else
-                    print(pad(grid[index][jindex].toString(), ' ', 3));
-            }
-            println(" ");
+        println("");
+        for (char col : columnNames) {
+            print("   " + col);
         }
+        println("");
+        println(divider);
 
+        for (int r = 0; r < ROWS; r++) {
+            print(rowNames[r] + " | ");
+            for (int c = 0; c < COLS; c++) {
+                print(grid[r][c] + " | ");
+            }
+            println("");
+        }
+        println(divider);
     }
 
     public boolean canMarkCell(String cell) {
@@ -109,6 +114,50 @@ public class GameBoard {
     private int getCol(char val) {
         int col = Character.toUpperCase(val) - 'A';
         return (col >= 0 && col < COLS) ? col : -1;
+    }
+
+    public Mark getMark(int row, int col) {
+        if (row < 0 || row >= ROWS || col < 0 || col >= COLS) {
+            return null;
+        }
+        return grid[row][col];
+    }
+
+    public boolean placePiece(GamePiece piece) {
+        if (piece == null || !piece.isValid()) {
+            return false;
+        }
+        int row = piece.getRow();
+        int col = piece.getCol();
+        if (grid[row][col] != Mark.Empty) {
+            return false;
+        }
+        grid[row][col] = piece.getMark();
+        return true;
+    }
+
+    public Mark getWinningMark() {
+        for (int r = 0; r < ROWS; r++) {
+            if (grid[r][0] != Mark.Empty && grid[r][0] == grid[r][1] && grid[r][0] == grid[r][2]) {
+                return grid[r][0];
+            }
+        }
+        for (int c = 0; c < COLS; c++) {
+            if (grid[0][c] != Mark.Empty && grid[0][c] == grid[1][c] && grid[0][c] == grid[2][c]) {
+                return grid[0][c];
+            }
+        }
+        if (grid[0][0] != Mark.Empty && grid[0][0] == grid[1][1] && grid[1][1] == grid[2][2]) {
+            return grid[0][0];
+        }
+        if (grid[0][2] != Mark.Empty && grid[0][2] == grid[1][1] && grid[1][1] == grid[2][0]) {
+            return grid[0][2];
+        }
+        return Mark.Empty;
+    }
+
+    public int getNumCells() {
+        return ROWS * COLS;
     }
 
     public boolean isFull() {

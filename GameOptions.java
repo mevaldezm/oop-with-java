@@ -1,4 +1,4 @@
 public class GameOptions {
-    char userMark;
-    char starter;
+    public char userMark;
+    public char starter;
 }

@@ -1,7 +1,7 @@
 
 import java.util.Scanner;
 
-class GameEngine {
+public class GameEngine {
 
     private int gamesPlayed = 0;
     private final Scanner scan = new Scanner(System.in);
@@ -61,42 +61,42 @@ class GameEngine {
 
     public void play(final GameOptions options) {
 
-        TicTac tic = new TicTac();
-        int moves = 0;
+        GameBoard board = new GameBoard();
+        Mark userMark = options.userMark == 'X' ? Mark.Cross : Mark.Nought;
+        Mark compMark = userMark == Mark.Nought ? Mark.Cross : Mark.Nought;
 
-        tic.setMarks(options.userMark);
+        Player user = new UserPlayer("You", userMark);
+        Player computer = new ComputerPlayer("Computer", compMark);
 
         if (options.starter == 'N') {
-            tic.play();
-            moves++;
+            board.placePiece(computer.move(null, board));
         }
 
-        tic.print();
+        board.show();
 
-        while (moves < tic.getNumCells()) {
+        while (!board.isFull()) {
 
-            System.out.print("\nEnter a cell (A1, B2,...): ");
+            print("\nEnter a cell (A1, B2,...): ");
             String cell = scan.next().toUpperCase();
 
             if (!cell.isEmpty() && cell.charAt(0) == 'Q')
                 stop();
 
-            if (tic.play(cell)) {
-                moves++;
-                Winner winner = tic.checkWinner();
+            GamePiece userMove = user.move(cell, board);
+            if (userMove != null && board.placePiece(userMove)) {
+                Winner winner = checkWinner(board, userMark);
 
-                if (winner == Winner.None && moves < tic.getNumCells()) {
-                    tic.play();
-                    moves++;
-                    winner = tic.checkWinner();
+                if (winner == Winner.None && !board.isFull()) {
+                    board.placePiece(computer.move(null, board));
+                    winner = checkWinner(board, userMark);
                 }
-                tic.print();
+                board.show();
 
                 if (winner == Winner.User) {
-                    println("You won !!");
+                    println(user.getName() + " won !!");
                     return;
                 } else if (winner == Winner.Game) {
-                    println("Computer won!!");
+                    println(computer.getName() + " won!!");
                     return;
                 }
             } else {
@@ -106,6 +106,14 @@ class GameEngine {
 
         println("Draw. Neither won !!");
     } // play
+
+    private Winner checkWinner(GameBoard board, Mark userMark) {
+        Mark winningMark = board.getWinningMark();
+        if (winningMark == Mark.Empty) {
+            return Winner.None;
+        }
+        return winningMark == userMark ? Winner.User : Winner.Game;
+    }
 
     public void stop() {
         try (scan) {

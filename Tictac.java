@@ -3,7 +3,7 @@ import java.util.Random;
 import java.util.ArrayList;
 import java.util.List;
 
-class TicTac {
+public class TicTac {
 
     private final Mark[][] grid;
     private final char[] cols;
@@ -125,7 +125,7 @@ class TicTac {
         return Winner.None;
     }
 
-    public void reset() {
+    public final void reset() {
         for (short n = 0; n < ROWS; ++n)
             for (short m = 0; m < COLS; ++m)
                 grid[n][m] = Mark.Empty;

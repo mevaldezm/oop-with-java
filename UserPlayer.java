@@ -20,7 +20,9 @@ public class UserPlayer implements Player {
 
     @Override
     public GamePiece move(String cell, GameBoard board) {
-
-        return new GamePiece(0, 0, mark);
+        if (board == null || !board.canMarkCell(cell)) {
+            return null;
+        }
+        return new GamePiece(board.getRow(cell), board.getCol(cell), mark);
     }
 }
