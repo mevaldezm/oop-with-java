@@ -1,3 +1,4 @@
+package com.tictactoe.core;
 
 public class GamePiece {
 
@@ -26,5 +27,4 @@ public class GamePiece {
     public boolean isValid() {
         return row >= 0 && row < GameBoard.ROWS && col >= 0 && col < GameBoard.COLS;
     }
-
 }

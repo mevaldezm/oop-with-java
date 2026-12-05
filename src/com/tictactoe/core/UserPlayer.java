@@ -1,3 +1,5 @@
+package com.tictactoe.core;
+
 public class UserPlayer implements Player {
 
     private final Mark mark;
