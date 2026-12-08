@@ -8,21 +8,42 @@ import com.tictactoe.net.RemotePlayer;
 import com.tictactoe.net.SocketTransport;
 import com.tictactoe.ui.ConsoleUI;
 import com.tictactoe.ui.GameUI;
+import com.tictactoe.ui.WebUI;
 import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Arrays;
 
 public class TicApp {
 
     private static final int DEFAULT_PORT = 5000;
     private static final String DEFAULT_HOST = "localhost";
 
+    private static final int DEFAULT_WEB_PORT = 8080;
+    // Where index.html lives; override with -Dweb.root=... and -Dweb.port=...
+    private static final String DEFAULT_WEB_ROOT = "../../html/tictactoe";
+
     public static void main(String[] args) {
-        try (GameUI ui = new ConsoleUI()) {
+        // "--web" swaps the console for the browser; any remaining flags work as usual
+        boolean web = args.length > 0 && args[0].equalsIgnoreCase("--web");
+        if (web) {
+            args = Arrays.copyOfRange(args, 1, args.length);
+        }
+
+        try (GameUI ui = web ? createWebUI() : new ConsoleUI()) {
             if (args.length > 0) {
                 runFromArgs(ui, args);
+            } else if (web) {
+                new GameEngine(ui).start(); // the browser has no menu: default to vs Computer
             } else {
                 runMenu(ui);
             }
         }
+    }
+
+    private static GameUI createWebUI() {
+        int port = parsePort(System.getProperty("web.port", ""), DEFAULT_WEB_PORT);
+        Path root = Path.of(System.getProperty("web.root", DEFAULT_WEB_ROOT));
+        return new WebUI(port, root);
     }
 
     private static void runFromArgs(GameUI ui, String[] args) {
@@ -37,7 +58,7 @@ public class TicApp {
                 runClient(ui, host, port);
             }
             case "--ai" -> new GameEngine(ui).start();
-            default -> ui.showMessage("Usage: TicApp [--ai | --host [port] | --join [host] [port]]");
+            default -> ui.showMessage("Usage: TicApp [--web] [--ai | --host [port] | --join [host] [port]]");
         }
     }
 

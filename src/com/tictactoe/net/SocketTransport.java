@@ -17,15 +17,14 @@ public class SocketTransport implements GameTransport {
 
     private final SocketChannel channel;
     private final Scanner in;
+    private final OutputStreamWriter writer;
     private final PrintWriter out;
 
     public SocketTransport(SocketChannel channel) {
         this.channel = channel;
         this.in = new Scanner(Channels.newInputStream(channel), StandardCharsets.UTF_8);
-        this.out = new PrintWriter(
-            new OutputStreamWriter(Channels.newOutputStream(channel), StandardCharsets.UTF_8),
-            true
-        );
+        this.writer = new OutputStreamWriter(Channels.newOutputStream(channel), StandardCharsets.UTF_8);
+        this.out = new PrintWriter(writer, true);
     }
 
     public static SocketTransport connect(String host, int port) throws IOException {

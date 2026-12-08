@@ -19,12 +19,20 @@ public class ConsoleUI implements GameUI {
 
     @Override
     public boolean promptKeepPlaying() {
-        System.out.print("\nKeep playing, (Y, N)?: ");
-        if (!scan.hasNext()) {
-            return false;
+        while (true) {
+            System.out.print("\nKeep playing, (Y, N)?: ");
+            if (!scan.hasNext()) {
+                return false;
+            }
+            char choice = scan.next().toUpperCase().charAt(0);
+            if (choice == 'Y') {
+                return true;
+            }
+            if (choice == 'N') {
+                return false;
+            }
+            System.out.println("Invalid input, please try again.");
         }
-        char choice = scan.next().toUpperCase().charAt(0);
-        return choice == 'Y';
     }
 
     @Override
@@ -41,6 +49,9 @@ public class ConsoleUI implements GameUI {
             if (userMarkChar == 'Q') {
                 return null;
             }
+            if (userMarkChar != 'X' && userMarkChar != 'O') {
+                System.out.println("Invalid input, please try again.");
+            }
         } while (userMarkChar != 'X' && userMarkChar != 'O');
 
         char starterChar;
@@ -52,6 +63,9 @@ public class ConsoleUI implements GameUI {
             starterChar = scan.next().toUpperCase().charAt(0);
             if (starterChar == 'Q') {
                 return null;
+            }
+            if (starterChar != 'Y' && starterChar != 'N') {
+                System.out.println("Invalid input, please try again.");
             }
         } while (starterChar != 'Y' && starterChar != 'N');
 
