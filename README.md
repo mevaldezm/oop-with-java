@@ -21,8 +21,26 @@ mvn -q compile exec:java "-Dexec.mainClass=com.tictactoe.TicAppConsole" "-Dexec.
 
 ## Desktop window (Swing)
 
+Run these from the project folder (where `pom.xml` is).
+
+Play against the computer:
 ```
 mvn -q compile exec:java "-Dexec.mainClass=com.tictactoe.TicAppGui"
+```
+
+Play against another player over the network:
+```
+# Host (plays X, goes first)
+mvn -q compile exec:java "-Dexec.mainClass=com.tictactoe.TicAppGui" "-Dexec.args=--host 5000"
+
+# Join (plays O)
+mvn -q compile exec:java "-Dexec.mainClass=com.tictactoe.TicAppGui" "-Dexec.args=--join localhost 5000"
+```
+When joining from another computer, replace `localhost` with the host computer's IP address.
+
+Shorter form, through the default launcher:
+```
+mvn -q compile exec:java "-Dexec.args=--gui"
 ```
 
 ## Browser
@@ -54,3 +72,4 @@ mvn -q exec:java "-Dexec.mainClass=com.tictactoe.TicAppConsole" "-Dexec.args=--j
 mvn -q compile exec:java "-Dexec.args=--gui"
 mvn -q compile exec:java "-Dexec.args=--web --host 5000"
 ```
+#claude --resume cbc04500-6e34-45b9-a1c0-6bc932dc7ddc
