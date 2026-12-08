@@ -127,8 +127,11 @@ public class WebUI implements GameUI {
                 }
             }
         }
+        boolean anyMoves = sb.length() > 1;
         boardJson = sb.append('}').toString();
-        message = ""; // a move was made, so "Waiting for..." etc. no longer applies
+        if (anyMoves) {
+            message = ""; // a move was made, so "Waiting for..." etc. no longer applies
+        }
     }
 
     @Override

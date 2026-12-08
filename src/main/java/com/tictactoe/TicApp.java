@@ -6,53 +6,52 @@ import com.tictactoe.core.UserPlayer;
 import com.tictactoe.net.GameTransport;
 import com.tictactoe.net.RemotePlayer;
 import com.tictactoe.net.SocketTransport;
-import com.tictactoe.ui.ConsoleUI;
 import com.tictactoe.ui.GameUI;
-import com.tictactoe.ui.WebUI;
 import java.io.IOException;
 import java.util.Arrays;
 
+/**
+ * Game modes shared by every front end (vs Computer, host, join).
+ *
+ * The code below only talks to the GameUI interface, so it works the same
+ * whether the GameUI is a console, a browser or a desktop window. Each front
+ * end has its own small launcher that picks the GameUI:
+ *
+ *   TicAppConsole -> ConsoleUI
+ *   TicAppWeb     -> WebUI
+ *   TicAppGui     -> GuiUI
+ */
 public class TicApp {
 
-    private static final int DEFAULT_PORT = 5000;
-    private static final String DEFAULT_HOST = "localhost";
+    static final int DEFAULT_PORT = 5000;
+    static final String DEFAULT_HOST = "localhost";
 
-    // Override with -Dweb.port=...
-    private static final int DEFAULT_WEB_PORT = 8080;
-
+    /** Default entry point: "--web" or "--gui" pick a front end, otherwise the console. */
     public static void main(String[] args) {
-        // "--web" swaps the console for the browser; any remaining flags work as usual
-        boolean web = args.length > 0 && args[0].equalsIgnoreCase("--web");
-        if (web) {
-            args = Arrays.copyOfRange(args, 1, args.length);
-        }
-
-        try (GameUI ui = web ? createWebUI() : new ConsoleUI()) {
-            if (args.length > 0) {
-                runFromArgs(ui, args);
-                if (web) {
-                    waitForEnter(); // let the browser pick up the final result before shutting down
-                }
-            } else if (web) {
-                new GameEngine(ui).start(); // the browser has no menu: default to vs Computer
-            } else {
-                runMenu(ui);
-            }
+        String first = args.length > 0 ? args[0].toLowerCase() : "";
+        String[] rest = args.length > 0 ? Arrays.copyOfRange(args, 1, args.length) : args;
+        switch (first) {
+            case "--web" -> TicAppWeb.main(rest);
+            case "--gui" -> TicAppGui.main(rest);
+            default -> TicAppConsole.main(args);
         }
     }
 
-    private static void waitForEnter() {
-        System.out.println("Game over. Press Enter to stop the web server.");
-        try {
-            System.in.read();
-        } catch (IOException ignored) {
-            // No console: just shut down
+    /**
+     * Runs a game on the given UI.
+     *
+     * @param ui      where the game is shown and moves come from
+     * @param args    optional mode flags: --ai | --host [port] | --join [host] [port]
+     * @param useMenu with no flags, show the text menu (console) or go straight to vs Computer
+     */
+    static void run(GameUI ui, String[] args, boolean useMenu) {
+        if (args.length > 0) {
+            runFromArgs(ui, args);
+        } else if (useMenu) {
+            runMenu(ui);
+        } else {
+            new GameEngine(ui).start();
         }
-    }
-
-    private static GameUI createWebUI() {
-        int port = parsePort(System.getProperty("web.port", ""), DEFAULT_WEB_PORT);
-        return new WebUI(port);
     }
 
     private static void runFromArgs(GameUI ui, String[] args) {
@@ -67,7 +66,7 @@ public class TicApp {
                 runClient(ui, host, port);
             }
             case "--ai" -> new GameEngine(ui).start();
-            default -> ui.showMessage("Usage: TicApp [--web] [--ai | --host [port] | --join [host] [port]]");
+            default -> ui.showMessage("Usage: [--ai | --host [port] | --join [host] [port]]");
         }
     }
 
@@ -124,10 +123,10 @@ public class TicApp {
             Player local = new UserPlayer("You", Mark.Cross, ui::promptCell, ui::showMessage);
             Player remote = new RemotePlayer("Opponent", Mark.Nought, transport, ui::showMessage);
             new GameEngine(ui).play(local, remote);
-            ui.showGoodbye();
         } catch (IOException e) {
             ui.showMessage("Network error: " + e.getMessage());
         }
+        ui.showGoodbye();
     }
 
     private static void runClient(GameUI ui, String host, int port) {
@@ -137,13 +136,13 @@ public class TicApp {
             Player remote = new RemotePlayer("Opponent", Mark.Cross, transport, ui::showMessage);
             Player local = new UserPlayer("You", Mark.Nought, ui::promptCell, ui::showMessage);
             new GameEngine(ui).play(remote, local);
-            ui.showGoodbye();
         } catch (IOException e) {
             ui.showMessage("Network error: " + e.getMessage());
         }
+        ui.showGoodbye();
     }
 
-    private static int parsePort(String text, int fallback) {
+    static int parsePort(String text, int fallback) {
         try {
             int port = Integer.parseInt(text.trim());
             return (port > 0 && port <= 65535) ? port : fallback;
