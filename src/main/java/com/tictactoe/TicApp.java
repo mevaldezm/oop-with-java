@@ -10,7 +10,6 @@ import com.tictactoe.ui.ConsoleUI;
 import com.tictactoe.ui.GameUI;
 import com.tictactoe.ui.WebUI;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.Arrays;
 
 public class TicApp {
@@ -18,9 +17,8 @@ public class TicApp {
     private static final int DEFAULT_PORT = 5000;
     private static final String DEFAULT_HOST = "localhost";
 
+    // Override with -Dweb.port=...
     private static final int DEFAULT_WEB_PORT = 8080;
-    // Where index.html lives; override with -Dweb.root=... and -Dweb.port=...
-    private static final String DEFAULT_WEB_ROOT = "../../html/tictactoe";
 
     public static void main(String[] args) {
         // "--web" swaps the console for the browser; any remaining flags work as usual
@@ -32,6 +30,9 @@ public class TicApp {
         try (GameUI ui = web ? createWebUI() : new ConsoleUI()) {
             if (args.length > 0) {
                 runFromArgs(ui, args);
+                if (web) {
+                    waitForEnter(); // let the browser pick up the final result before shutting down
+                }
             } else if (web) {
                 new GameEngine(ui).start(); // the browser has no menu: default to vs Computer
             } else {
@@ -40,10 +41,18 @@ public class TicApp {
         }
     }
 
+    private static void waitForEnter() {
+        System.out.println("Game over. Press Enter to stop the web server.");
+        try {
+            System.in.read();
+        } catch (IOException ignored) {
+            // No console: just shut down
+        }
+    }
+
     private static GameUI createWebUI() {
         int port = parsePort(System.getProperty("web.port", ""), DEFAULT_WEB_PORT);
-        Path root = Path.of(System.getProperty("web.root", DEFAULT_WEB_ROOT));
-        return new WebUI(port, root);
+        return new WebUI(port);
     }
 
     private static void runFromArgs(GameUI ui, String[] args) {

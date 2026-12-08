@@ -6,12 +6,12 @@ import com.tictactoe.core.GameBoard;
 import com.tictactoe.core.GameOptions;
 import com.tictactoe.core.Mark;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.SynchronousQueue;
@@ -28,15 +28,18 @@ import java.util.regex.Pattern;
  *   GET  /api/board  -> {"board":{"A1":"X"},"message":"...","yourTurn":true,"gameOver":false}
  *   POST /api/move   <- {"cell":"B2"}
  *   POST /api/new    starts another game once the current one is over
- *   GET  /*          static files (index.html, js/site.js) from the web root
+ *   GET  /*          static files (index.html, js/site.js) from classpath /static
  */
 public class WebUI implements GameUI {
+
+    // Web files live in src/main/resources/static and end up on the classpath
+    private static final String STATIC_ROOT = "/static";
+    private static final int HTTP_THREADS = 4;
 
     private static final Pattern CELL_PATTERN = Pattern.compile("\"cell\"\\s*:\\s*\"([A-Za-z][0-9])\"");
 
     private final HttpServer server;
     private final ExecutorService executor;
-    private final Path webRoot;
 
     // Hand-off points between the HTTP threads and the game engine thread.
     // offer() on a SynchronousQueue only succeeds if the engine is waiting in take().
@@ -49,21 +52,22 @@ public class WebUI implements GameUI {
     private volatile boolean waitingForMove = false;
     private volatile boolean gameOver = false;
 
-    public WebUI(int port, Path webRoot) {
-        this.webRoot = webRoot.toAbsolutePath().normalize();
+    public WebUI(int port) {
         try {
-            server = HttpServer.create(new InetSocketAddress(port), 0);
+            // Loopback only: the browser UI is for this machine, not the whole network
+            server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not start web server on port " + port, e);
         }
-        executor = Executors.newCachedThreadPool();
+        // Handlers never block, so a few threads are plenty and the count stays bounded
+        executor = Executors.newFixedThreadPool(HTTP_THREADS);
         server.setExecutor(executor);
         server.createContext("/api/board", this::handleBoard);
         server.createContext("/api/move", this::handleMove);
         server.createContext("/api/new", this::handleNewGame);
         server.createContext("/", this::handleStatic);
         server.start();
-        System.out.println("Open http://localhost:" + port + "/ to play (serving " + this.webRoot + ")");
+        System.out.println("Open http://localhost:" + port + "/ to play");
     }
 
     // ---------------------------------------------------------------- GameUI
@@ -124,6 +128,7 @@ public class WebUI implements GameUI {
             }
         }
         boardJson = sb.append('}').toString();
+        message = ""; // a move was made, so "Waiting for..." etc. no longer applies
     }
 
     @Override
@@ -133,7 +138,8 @@ public class WebUI implements GameUI {
 
     @Override
     public void showGoodbye() {
-        message = "Thank you for playing";
+        // Keep the result ("You won!!") visible instead of replacing it
+        message = message.isEmpty() ? "Thank you for playing" : message + " Thank you for playing";
     }
 
     @Override
@@ -188,13 +194,22 @@ public class WebUI implements GameUI {
         if (path.equals("/")) {
             path = "/index.html";
         }
-        Path file = webRoot.resolve(path.substring(1)).normalize();
-        if (!file.startsWith(webRoot) || !Files.isRegularFile(file)) {
+        // Only real files with a known type: rules out "..", folders (which would
+        // return a file listing) and anything else on the classpath
+        String type = contentType(path);
+        if (path.contains("..") || type == null) {
             send(ex, 404, "text/plain", "Not found");
             return;
         }
-        byte[] bytes = Files.readAllBytes(file);
-        ex.getResponseHeaders().set("Content-Type", contentType(file));
+        byte[] bytes;
+        try (InputStream in = WebUI.class.getResourceAsStream(STATIC_ROOT + path)) {
+            if (in == null) {
+                send(ex, 404, "text/plain", "Not found");
+                return;
+            }
+            bytes = in.readAllBytes();
+        }
+        ex.getResponseHeaders().set("Content-Type", type);
         ex.sendResponseHeaders(200, bytes.length);
         try (OutputStream out = ex.getResponseBody()) {
             out.write(bytes);
@@ -213,14 +228,14 @@ public class WebUI implements GameUI {
         }
     }
 
-    private static String contentType(Path file) {
-        String name = file.getFileName().toString().toLowerCase();
+    private static String contentType(String path) {
+        String name = path.toLowerCase();
         if (name.endsWith(".html")) return "text/html; charset=utf-8";
         if (name.endsWith(".js")) return "text/javascript; charset=utf-8";
         if (name.endsWith(".css")) return "text/css; charset=utf-8";
         if (name.endsWith(".png")) return "image/png";
         if (name.endsWith(".svg")) return "image/svg+xml";
-        return "application/octet-stream";
+        return null; // not something we serve
     }
 
     private static String escapeJson(String s) {

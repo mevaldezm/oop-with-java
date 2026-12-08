@@ -39,7 +39,11 @@ public class RemotePlayer implements Player {
         if (statusReporter != null) {
             statusReporter.accept("Waiting for " + name + "'s move...");
         }
-        return transport.receiveMove(board, mark);
+        GamePiece move = transport.receiveMove(board, mark);
+        if (move == null && statusReporter != null) {
+            statusReporter.accept(name + " left the game, sent an invalid move, or did not respond in time.");
+        }
+        return move;
     }
 
     @Override
