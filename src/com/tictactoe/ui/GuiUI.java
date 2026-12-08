@@ -24,6 +24,12 @@ public class GuiUI implements GameUI {
     }
 
     @Override
+    public String promptText(String prompt) {
+        // TODO: prompt text input dialog in GUI
+        return null;
+    }
+
+    @Override
     public void showBoard(GameBoard board) {
         // TODO: render board in GUI
     }

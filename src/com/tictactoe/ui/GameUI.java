@@ -11,6 +11,8 @@ public interface GameUI extends AutoCloseable {
 
     String promptCell();
 
+    String promptText(String prompt);
+
     void showBoard(GameBoard board);
 
     void showMessage(String message);

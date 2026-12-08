@@ -73,6 +73,15 @@ public class ConsoleUI implements GameUI {
     }
 
     @Override
+    public String promptText(String prompt) {
+        System.out.print(prompt);
+        if (!scan.hasNext()) {
+            return null;
+        }
+        return scan.next().trim();
+    }
+
+    @Override
     public void showBoard(GameBoard board) {
         System.out.print(formatBoard(board));
     }

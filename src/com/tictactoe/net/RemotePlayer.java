@@ -4,17 +4,24 @@ import com.tictactoe.core.GameBoard;
 import com.tictactoe.core.GamePiece;
 import com.tictactoe.core.Mark;
 import com.tictactoe.core.Player;
+import java.util.function.Consumer;
 
 public class RemotePlayer implements Player {
 
     private final String name;
     private final Mark mark;
     private final GameTransport transport;
+    private final Consumer<String> statusReporter;
 
     public RemotePlayer(String name, Mark mark, GameTransport transport) {
+        this(name, mark, transport, null);
+    }
+
+    public RemotePlayer(String name, Mark mark, GameTransport transport, Consumer<String> statusReporter) {
         this.name = name;
         this.mark = mark;
         this.transport = transport;
+        this.statusReporter = statusReporter;
     }
 
     @Override
@@ -29,6 +36,9 @@ public class RemotePlayer implements Player {
 
     @Override
     public GamePiece nextMove(GameBoard board) {
+        if (statusReporter != null) {
+            statusReporter.accept("Waiting for " + name + "'s move...");
+        }
         return transport.receiveMove(board, mark);
     }
 
