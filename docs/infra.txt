@@ -51,6 +51,8 @@ tictactoe/
         └── resources/
             └── static/                      Web page served by WebUI from the classpath
                 ├── index.html               Board (Bootstrap), status line, New game button
+                ├── css/
+                │   └── styles.css           Page styles: colors, # grid lines, X/O size, animation
                 └── js/
                     └── site.js              Click handling, polls the board every second
 
