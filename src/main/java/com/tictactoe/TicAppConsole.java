@@ -1,13 +1,14 @@
 package com.tictactoe;
 
 import com.tictactoe.ui.ConsoleUI;
-import com.tictactoe.ui.GameUI;
 
 /** Tic-tac-toe in the terminal. */
 public class TicAppConsole {
 
     public static void main(String[] args) {
-        try (GameUI ui = new ConsoleUI()) {
+        // Declared as ConsoleUI (not GameUI) because showBanner() is a console-only extra
+        try (ConsoleUI ui = new ConsoleUI()) {
+            ui.showBanner();
             TicApp.run(ui, args, true); // no flags: show the text menu
         }
     }

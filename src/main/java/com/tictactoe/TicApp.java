@@ -71,14 +71,17 @@ public class TicApp {
     }
 
     private static void runMenu(GameUI ui) {
-        ui.showMessage("Select game mode:");
-        ui.showMessage("  1) Play vs Computer");
-        ui.showMessage("  2) Host network game");
-        ui.showMessage("  3) Join network game");
-        ui.showMessage("  Q) Quit");
+        ui.showMessage("");
+        ui.showMessage("Select a game mode:");
+        ui.showMessage("");
+        ui.showMessage("  1  Play vs Computer");
+        ui.showMessage("  2  Host a network game");
+        ui.showMessage("  3  Join a network game");
+        ui.showMessage("  Q  Quit");
+        ui.showMessage("");
 
         while (true) {
-            String choice = ui.promptText("Choice (1, 2, 3, Q): ");
+            String choice = ui.promptText("Your choice: ");
             if (choice == null || choice.equalsIgnoreCase("Q")) {
                 ui.showGoodbye();
                 return;

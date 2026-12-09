@@ -5,9 +5,30 @@ import com.tictactoe.core.GameOptions;
 import com.tictactoe.core.Mark;
 import java.util.Scanner;
 
+/**
+ * A GameUI for the terminal.
+ *
+ * The board is drawn as a "#" grid with line-drawing characters. X and O are
+ * colored with ANSI escape codes (blue and red, like the GUI and web versions).
+ * Colors are turned off when the NO_COLOR environment variable is set, when
+ * there is no console, or with -Dconsole.color=false.
+ */
 public class ConsoleUI implements GameUI {
 
+    // ANSI escape codes: "ESC[<style>m" changes the text style, "ESC[0m" resets it
+    private static final String RESET = "\u001B[0m";
+    private static final String BLUE = "\u001B[1;34m"; // bold blue
+    private static final String RED = "\u001B[1;31m";  // bold red
+    private static final String GREY = "\u001B[90m";
+
+    private static final String INDENT = "  ";
+    private static final int CELL_WIDTH = 5;
+
     private final Scanner scan;
+    private final boolean color;
+
+    // The latest board, not yet printed (see showBoard)
+    private String pendingBoard;
 
     public ConsoleUI() {
         this(new Scanner(System.in));
@@ -15,12 +36,32 @@ public class ConsoleUI implements GameUI {
 
     public ConsoleUI(Scanner scan) {
         this.scan = scan;
+        this.color = System.getenv("NO_COLOR") == null
+            && System.console() != null
+            && !"false".equalsIgnoreCase(System.getProperty("console.color"));
     }
+
+    /** Console-only extra (not part of GameUI): the title shown when the app starts. */
+    public void showBanner() {
+        String title = "T I C - T A C - T O E";
+        String colored = paint(BLUE, "T I C") + " - " + paint(RED, "T A C") + " - T O E";
+        int inner = title.length() + 10;
+        int left = (inner - title.length()) / 2;
+        int right = inner - title.length() - left;
+
+        System.out.println();
+        System.out.println(INDENT + "╔" + "═".repeat(inner) + "╗");
+        System.out.println(INDENT + "║" + " ".repeat(left) + colored + " ".repeat(right) + "║");
+        System.out.println(INDENT + "╚" + "═".repeat(inner) + "╝");
+    }
+
+    // ---------------------------------------------------------------- Prompts
 
     @Override
     public boolean promptKeepPlaying() {
+        printPendingBoard();
         while (true) {
-            System.out.print("\nKeep playing, (Y, N)?: ");
+            System.out.print("\n" + INDENT + "Play again? (Y/N): ");
             if (!scan.hasNext()) {
                 return false;
             }
@@ -31,17 +72,17 @@ public class ConsoleUI implements GameUI {
             if (choice == 'N') {
                 return false;
             }
-            System.out.println("Invalid input, please try again.");
+            showInvalidInput();
         }
     }
 
     @Override
     public GameOptions promptOptions() {
-        System.out.println("\nEnter (Q) at any prompt to quit");
+        System.out.println("\n" + INDENT + paint(GREY, "Enter Q at any prompt to quit"));
 
         char userMarkChar;
         do {
-            System.out.print("Enter a mark (X, O): ");
+            System.out.print(INDENT + "Choose your mark (" + paint(BLUE, "X") + "/" + paint(RED, "O") + "): ");
             if (!scan.hasNext()) {
                 return null;
             }
@@ -50,13 +91,13 @@ public class ConsoleUI implements GameUI {
                 return null;
             }
             if (userMarkChar != 'X' && userMarkChar != 'O') {
-                System.out.println("Invalid input, please try again.");
+                showInvalidInput();
             }
         } while (userMarkChar != 'X' && userMarkChar != 'O');
 
         char starterChar;
         do {
-            System.out.print("Enter (Y) to play first, (N) for computer: ");
+            System.out.print(INDENT + "Do you want to go first? (Y/N): ");
             if (!scan.hasNext()) {
                 return null;
             }
@@ -65,7 +106,7 @@ public class ConsoleUI implements GameUI {
                 return null;
             }
             if (starterChar != 'Y' && starterChar != 'N') {
-                System.out.println("Invalid input, please try again.");
+                showInvalidInput();
             }
         } while (starterChar != 'Y' && starterChar != 'N');
 
@@ -75,7 +116,8 @@ public class ConsoleUI implements GameUI {
 
     @Override
     public String promptCell() {
-        System.out.print("\nEnter a cell (A1, B2,...): ");
+        printPendingBoard();
+        System.out.print(INDENT + "Your move (e.g. B2, Q to quit): ");
         if (!scan.hasNext()) {
             return null;
         }
@@ -88,47 +130,115 @@ public class ConsoleUI implements GameUI {
 
     @Override
     public String promptText(String prompt) {
-        System.out.print(prompt);
+        System.out.print(INDENT + prompt);
         if (!scan.hasNext()) {
             return null;
         }
         return scan.next().trim();
     }
 
+    private void showInvalidInput() {
+        System.out.println(INDENT + paint(RED, "Invalid input, please try again."));
+    }
+
+    // ------------------------------------------------------------------ Board
+
+    /**
+     * The engine calls this after every move. Printing it each time would show the
+     * board twice per round (after your move and after the opponent's), so we only
+     * remember it here and print it when the player's attention is needed next:
+     * before a prompt or a message (see printPendingBoard).
+     */
     @Override
     public void showBoard(GameBoard board) {
-        System.out.print(formatBoard(board));
+        pendingBoard = formatBoard(board);
     }
 
-    private static String formatBoard(GameBoard board) {
-        StringBuilder sb = new StringBuilder();
-        String divider = "-".repeat(15);
-
-        sb.append(System.lineSeparator());
-        for (int c = 0; c < GameBoard.COLS; c++) {
-            sb.append("   ").append(board.getColumnName(c));
+    private void printPendingBoard() {
+        if (pendingBoard != null) {
+            System.out.print(pendingBoard);
+            pendingBoard = null;
         }
-        sb.append(System.lineSeparator()).append(divider).append(System.lineSeparator());
+    }
+
+    /**
+     * Draws the board like a "#":
+     *
+     *          A     B     C
+     *
+     *    1     X  │     │  O
+     *        ─────┼─────┼─────
+     *    2        │  O  │
+     *        ─────┼─────┼─────
+     *    3     X  │     │  X
+     */
+    private String formatBoard(GameBoard board) {
+        String nl = System.lineSeparator();
+        String rowIndent = INDENT + "    ";
+        StringBuilder sb = new StringBuilder(nl);
+
+        // Column names, centered over each cell
+        sb.append(rowIndent);
+        for (int c = 0; c < GameBoard.COLS; c++) {
+            sb.append(center(paint(GREY, String.valueOf(board.getColumnName(c))), 1));
+            if (c < GameBoard.COLS - 1) {
+                sb.append(' ');
+            }
+        }
+        sb.append(nl).append(nl);
+
+        // Line between rows: ─────┼─────┼─────
+        String divider = String.join("┼", java.util.Collections.nCopies(GameBoard.COLS, "─".repeat(CELL_WIDTH)));
 
         for (int r = 0; r < GameBoard.ROWS; r++) {
-            sb.append(board.getRowName(r)).append(" | ");
+            sb.append(INDENT).append(' ').append(paint(GREY, String.valueOf(board.getRowName(r)))).append("  ");
             for (int c = 0; c < GameBoard.COLS; c++) {
-                sb.append(board.getMark(r, c)).append(" | ");
+                sb.append(center(markText(board.getMark(r, c)), 1));
+                if (c < GameBoard.COLS - 1) {
+                    sb.append('│');
+                }
             }
-            sb.append(System.lineSeparator());
+            sb.append(nl);
+            if (r < GameBoard.ROWS - 1) {
+                sb.append(rowIndent).append(divider).append(nl);
+            }
         }
-        sb.append(divider).append(System.lineSeparator());
-        return sb.toString();
+        return sb.append(nl).toString();
     }
+
+    /** "X" in blue, "O" in red, or a blank for an empty cell. */
+    private String markText(Mark mark) {
+        return switch (mark) {
+            case Cross -> paint(BLUE, "X");
+            case Nought -> paint(RED, "O");
+            default -> " ";
+        };
+    }
+
+    /** Centers text that is {@code visibleLength} characters wide (color codes take no space). */
+    private static String center(String text, int visibleLength) {
+        int left = (CELL_WIDTH - visibleLength) / 2;
+        int right = CELL_WIDTH - visibleLength - left;
+        return " ".repeat(left) + text + " ".repeat(right);
+    }
+
+    /** Wraps text in a color, if colors are on. */
+    private String paint(String style, String text) {
+        return color ? style + text + RESET : text;
+    }
+
+    // --------------------------------------------------------------- Messages
 
     @Override
     public void showMessage(String message) {
-        System.out.println(message);
+        printPendingBoard(); // e.g. show the final board before "You won!!"
+        System.out.println(INDENT + message);
     }
 
     @Override
     public void showGoodbye() {
-        System.out.println("Thank you for playing");
+        printPendingBoard();
+        System.out.println("\n" + INDENT + "Thank you for playing!");
     }
 
     @Override
