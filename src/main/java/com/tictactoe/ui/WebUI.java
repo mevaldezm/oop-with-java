@@ -70,7 +70,8 @@ public class WebUI implements GameUI {
         server.createContext("/api/new", this::handleNewGame);
         server.createContext("/", this::handleStatic);
         server.start();
-        System.out.println("Open http://localhost:" + port + "/ to play");
+        System.out.println("Open http://localhost:" + port + "/ to play.");
+        System.out.println("Press Ctrl+C to stop the server.");
     }
 
     // ---------------------------------------------------------------- GameUI
