@@ -12,6 +12,22 @@ chooses which `GameUI` implementation to use:
 Every launcher accepts the same mode flags: `--ai` (vs Computer, the default for
 GUI and web), `--host [port]` or `--join [host] [port]`.
 
+## Class diagram
+
+![Tic-Tac-Toe class diagram](docs/tic-class-diagram.png)
+
+The diagram is drawn by `docs/UmlDiagram.java`. After changing the classes, update
+it there and regenerate the image from the project folder:
+
+```
+java docs/UmlDiagram.java docs/tic-class-diagram.png
+```
+
+## Project structure
+
+See [docs/infra.txt](docs/infra.txt) for the project tree, build and runtime
+requirements, network ports and the web API.
+
 ## Console
 
 ```

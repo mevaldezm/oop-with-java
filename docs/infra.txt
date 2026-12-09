@@ -1,0 +1,98 @@
+TIC-TAC-TOE - PROJECT INFRASTRUCTURE
+====================================
+
+1. PROJECT TREE
+---------------
+
+tictactoe/
+├── pom.xml                          Maven build: Java 21, no dependencies, exec plugin
+│                                    (default main class: com.tictactoe.TicApp)
+├── README.md                        How to run each front end, class diagram
+├── .gitignore                       Ignores target/, out/, bin/, *.class, *.jar
+├── .vscode/
+│   └── settings.json                VS Code Java source path (src/main/java)
+├── docs/
+│   ├── infra.txt                    This document
+│   ├── OOP Concepts.txt             OOP concepts and where they appear in the code
+│   ├── tic-class-diagram.png        UML class diagram (transparent background)
+│   └── UmlDiagram.java              Generates tic-class-diagram.png
+└── src/
+    └── main/
+        ├── java/
+        │   └── com/tictactoe/
+        │       ├── TicApp.java              Shared game modes (vs Computer, host, join, menu);
+        │       │                            default entry point (--gui / --web / console)
+        │       ├── TicAppConsole.java       Launcher: terminal       -> ConsoleUI
+        │       ├── TicAppGui.java           Launcher: desktop window -> GuiUI
+        │       ├── TicAppWeb.java           Launcher: browser        -> WebUI
+        │       ├── GameEngine.java          Runs a game: alternates players, checks win/draw
+        │       │
+        │       ├── core/                    Game rules and players (no UI, no network)
+        │       │   ├── GameBoard.java       3x3 grid, cell names (A1..C3), win/full checks
+        │       │   ├── GamePiece.java       A move: row, column, mark
+        │       │   ├── Mark.java            enum: Empty, Nought (O), Cross (X)
+        │       │   ├── GameOptions.java     record: player's mark, who starts
+        │       │   ├── Winner.java          enum: None, Game, User, Draw
+        │       │   ├── Player.java          interface: getName, getMark, nextMove, onOpponentMove
+        │       │   ├── UserPlayer.java      Human player; gets moves from the UI
+        │       │   └── ComputerPlayer.java  AI player: win, block, center, corners, sides
+        │       │
+        │       ├── ui/                      Front ends (all implement GameUI)
+        │       │   ├── GameUI.java          interface: prompts and display used by the engine
+        │       │   ├── ConsoleUI.java       Terminal (Scanner / System.out)
+        │       │   ├── GuiUI.java           Desktop window (Swing)
+        │       │   └── WebUI.java           Built-in HTTP server for the browser page
+        │       │
+        │       └── net/                     Two players over the network
+        │           ├── GameTransport.java   interface: sendMove, receiveMove
+        │           ├── SocketTransport.java TCP socket, one cell name per line
+        │           └── RemotePlayer.java    Player whose moves arrive over a GameTransport
+        │
+        └── resources/
+            └── static/                      Web page served by WebUI from the classpath
+                ├── index.html               Board (Bootstrap), status line, New game button
+                └── js/
+                    └── site.js              Click handling, polls the board every second
+
+Generated, not in git:
+    target/                          Maven build output (classes, jar)
+    out/                             VS Code build output
+
+
+2. BUILD AND RUNTIME
+--------------------
+
+Java          21 or newer (built and tested with JDK 25)
+Build tool    Maven (mvn -q compile)
+Libraries     None. Uses only the JDK: Swing (GUI), com.sun.net.httpserver (web),
+              java.net sockets (network play)
+Front-end     Bootstrap 5.3.8 CSS/JS, loaded from cdn.jsdelivr.net by index.html
+
+Run a launcher:
+    mvn -q compile exec:java "-Dexec.mainClass=com.tictactoe.TicAppConsole"
+    mvn -q compile exec:java "-Dexec.mainClass=com.tictactoe.TicAppGui"
+    mvn -q compile exec:java "-Dexec.mainClass=com.tictactoe.TicAppWeb"
+
+Mode flags (any launcher):  --ai | --host [port] | --join [host] [port]
+
+
+3. NETWORK PORTS
+----------------
+
+Port   Used by                    Listens on       Purpose
+5000   --host (SocketTransport)   all interfaces   Opponent connects here (--join)
+8080   TicAppWeb (WebUI)          127.0.0.1 only   Browser page and /api endpoints
+
+Change the web port with -Dweb.port=...; the game port is the --host / --join argument.
+
+Timeouts (SocketTransport): 5 minutes to wait for an opponent or a move,
+10 seconds to connect when joining.
+
+
+4. WEB API (WebUI)
+------------------
+
+GET  /api/board   {"board":{"A1":"X"},"message":"...","yourTurn":true,"gameOver":false}
+POST /api/move    {"cell":"B2"}     -> 200 OK, or 409 when it is not your turn
+POST /api/new     start another game once the current one is over
+GET  /            index.html and other files from resources/static (html, js, css, png, svg)
