@@ -15,8 +15,9 @@ function initPage() {
         if (!td || !yourTurn || td.textContent !== "") return; // header, not your turn, or taken
 
         const cell = getCell(td);
-        td.textContent = "X";   // show it right away; the next refresh shows the server's view
+        setMark(td, "X");   // show it right away; the next refresh shows the server's view
         yourTurn = false;
+        document.querySelector("#board table").classList.remove("playable");
         submitMove(cell);
     });
 
@@ -74,11 +75,28 @@ async function refreshBoard() {
 
 function render(state) {
     for (const td of document.querySelectorAll("#board tbody td")) {
-        td.textContent = state.board[getCell(td)] || "";
+        setMark(td, state.board[getCell(td)] || "");
     }
 
     yourTurn = state.yourTurn;
+    document.querySelector("#board table").classList.toggle("playable", yourTurn);
+
+    const status = document.getElementById("status");
     const fallback = state.yourTurn ? "Your turn" : (state.gameOver ? "" : "Waiting...");
-    document.getElementById("status").textContent = state.message || fallback;
+    status.textContent = state.message || fallback;
+    status.classList.toggle("your-turn", yourTurn);
     document.getElementById("new-game").hidden = !state.gameOver;
+}
+
+// Show "X", "O" or "" in a square, with its color; animate only when it changes
+function setMark(td, mark) {
+    if (td.textContent === mark) return;
+    td.textContent = mark;
+    td.classList.toggle("mark-x", mark === "X");
+    td.classList.toggle("mark-o", mark === "O");
+    td.classList.remove("placed");
+    if (mark !== "") {
+        void td.offsetWidth; // restart the CSS animation
+        td.classList.add("placed");
+    }
 }
