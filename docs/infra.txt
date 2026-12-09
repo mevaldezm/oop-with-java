@@ -13,6 +13,7 @@ tictactoe/
 │   └── settings.json                VS Code Java source path (src/main/java)
 ├── docs/
 │   ├── infra.txt                    This document
+│   ├── i18n.txt                     How translation works, plus homework
 │   ├── OOP Concepts.txt             OOP concepts and where they appear in the code
 │   ├── tic-class-diagram.png        UML class diagram (transparent background)
 │   └── UmlDiagram.java              Generates tic-class-diagram.png
@@ -43,12 +44,21 @@ tictactoe/
         │       │   ├── GuiUI.java           Desktop window (Swing)
         │       │   └── WebUI.java           Built-in HTTP server for the browser page
         │       │
+        │       ├── prefs/                   Settings saved between runs
+        │       │   └── GamePreferences.java Loads/saves the player's mark and who starts
+        │       │
+        │       ├── i18n/                    Translations (see docs/i18n.txt)
+        │       │   └── Messages.java        Messages.get(key, args): text in the current language
+        │       │
         │       └── net/                     Two players over the network
         │           ├── GameTransport.java   interface: sendMove, receiveMove
         │           ├── SocketTransport.java TCP socket, one cell name per line
         │           └── RemotePlayer.java    Player whose moves arrive over a GameTransport
         │
         └── resources/
+            ├── i18n/                        Text for each language (key = text)
+            │   ├── messages.properties      English (default)
+            │   └── messages_es.properties   Spanish
             └── static/                      Web page served by WebUI from the classpath
                 ├── index.html               Board (Bootstrap), status line, New game button
                 ├── css/
@@ -76,6 +86,7 @@ Run a launcher:
     mvn -q compile exec:java "-Dexec.mainClass=com.tictactoe.TicAppWeb"
 
 Mode flags (any launcher):  --ai | --host [port] | --join [host] [port]
+Language:                   computer's default, or -Dtictactoe.lang=es (see docs/i18n.txt)
 
 
 3. NETWORK PORTS
@@ -89,6 +100,20 @@ Change the web port with -Dweb.port=...; the game port is the --host / --join ar
 
 Timeouts (SocketTransport): 5 minutes to wait for an opponent or a move,
 10 seconds to connect when joining.
+
+
+3b. SAVED PREFERENCES (GamePreferences)
+---------------------------------------
+
+File      ~/.tictactoe/game.properties  (in the user's home folder; created on first save)
+          Use another file with -Dtictactoe.prefs=path/to/file.properties
+Contents  mark=X              (X or O)
+          userStarts=true     (true or false)
+Used by   Console and GUI, vs Computer only. The web version and network games ignore it.
+
+At the start of a game the player is offered the saved settings ("like last time?").
+New settings are saved only when the player says yes to "Save these settings for next time?".
+A missing or invalid file is treated as "nothing saved".
 
 
 4. WEB API (WebUI)

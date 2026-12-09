@@ -1,5 +1,6 @@
 package com.tictactoe.core;
 
+import com.tictactoe.i18n.Messages;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -43,15 +44,13 @@ public class UserPlayer implements Player {
             }
             if (errorReporter != null) {
                 boolean onBoard = board.getRow(cell) >= 0 && board.getCol(cell) >= 0;
-                errorReporter.accept(onBoard
-                    ? cell + " is taken. Pick an empty square."
-                    : cell + " isn't on the board. Use a letter A-C and a number 1-3, e.g. B2.");
+                errorReporter.accept(Messages.get(onBoard ? "move.taken" : "move.offBoard", cell));
             }
         }
     }
 
     @Override
     public String winMessage() {
-        return "You win!";
+        return Messages.get("game.youWin");
     }
 }

@@ -19,6 +19,15 @@ public interface GameUI extends AutoCloseable {
 
     void showGoodbye();
 
+    /**
+     * Asks a yes/no question, e.g. "Save these settings for next time?".
+     * The default answers "no" without asking, for UIs that can't ask questions
+     * (like the web page); ConsoleUI and GuiUI override it.
+     */
+    default boolean promptYesNo(String question) {
+        return false;
+    }
+
     @Override
     void close();
 }

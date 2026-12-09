@@ -41,6 +41,8 @@ public class UmlDiagram {
     static final Theme CORE = theme(0xFFF3E0, 0xE65100);
     static final Theme UI = theme(0xE3F2FD, 0x1565C0);
     static final Theme NET = theme(0xE8F5E9, 0x2E7D32);
+    static final Theme PREFS = theme(0xE0F2F1, 0x00695C);
+    static final Theme I18N = theme(0xFFF8E1, 0x8D6E63);
 
     static Theme theme(int fill, int border) {
         Color b = new Color(border);
@@ -291,8 +293,15 @@ public class UmlDiagram {
             "_-runHost(ui: GameUI, port: int): void",
             "_-runClient(ui: GameUI, host: String, port: int): void");
         Box engine = new Box("GameEngine", ROOT)
-            .f("-ui: GameUI", "-gamesPlayed: int")
-            .m("+start(): void", "+play(options: GameOptions): boolean", "+play(first: Player, second: Player): boolean");
+            .f("-ui: GameUI", "-preferences: GamePreferences", "-gamesPlayed: int")
+            .m("+start(): void", "-chooseOptions(): GameOptions", "+play(options: GameOptions): boolean",
+               "+play(first: Player, second: Player): boolean");
+        Box messages = new Box("Messages", I18N).note("used by most classes")
+            .f("_-bundle: ResourceBundle")
+            .m("_+get(key: String, args: Object...): String");
+        Box prefs = new Box("GamePreferences", PREFS)
+            .f("-file: Path")
+            .m("+load(): Optional<GameOptions>", "+save(options: GameOptions): boolean", "+getFile(): Path");
 
         // ---- ui
         Box gameUI = new Box("GameUI", UI).stereo("interface").note("extends AutoCloseable").italic().m(
@@ -303,6 +312,7 @@ public class UmlDiagram {
             "+showBoard(board: GameBoard): void",
             "+showMessage(message: String): void",
             "+showGoodbye(): void",
+            "+promptYesNo(question: String): boolean «default»",
             "+close(): void");
         Box consoleUI = new Box("ConsoleUI", UI).f("-scan: Scanner");
         Box guiUI = new Box("GuiUI", UI).f("-frame: JFrame", "-cells: JButton[][]", "-clicks: BlockingQueue<String>");
@@ -352,7 +362,7 @@ public class UmlDiagram {
             .f("-name: String", "-mark: Mark", "-transport: GameTransport", "-statusReporter: Consumer<String>")
             .m("+nextMove(board: GameBoard): GamePiece", "+onOpponentMove(move: GamePiece): void");
 
-        Box[] all = { console, gui, web, ticApp, engine, gameUI, consoleUI, guiUI, webUI, player, userPlayer,
+        Box[] all = { console, gui, web, ticApp, engine, prefs, messages, gameUI, consoleUI, guiUI, webUI, player, userPlayer,
             computer, board, piece, mark, options, winner, transport, socket, remote };
         for (Box b : all) b.size();
 
@@ -369,6 +379,8 @@ public class UmlDiagram {
 
         // Center: engine
         engine.at(webUI.right() + 110, 150);
+        prefs.at(engine.x + 70, engine.bottom() + 130);
+        messages.at(prefs.x, prefs.bottom() + 90);
 
         // Right: core package
         double coreX = engine.right() + 130;
@@ -406,9 +418,11 @@ public class UmlDiagram {
         edge(Kind.DEPEND, "«uses» run(...)", 1, -40, -6, web.p('S', 0.5), pt(web.cx(), busY), pt(ticApp.x, busY));
         // TicApp creates the engine and the socket
         double engX = Math.max(ticApp.x + 30, engine.x + 40);
-        edge(Kind.DEPEND, "«creates»", 0, 8, 0, pt(engX, ticApp.y), pt(engX, engine.bottom()));
+        edge(Kind.DEPEND, "«creates»", 0, -58, 0, pt(engX, ticApp.y), pt(engX, engine.bottom()));
         double sockY = ticApp.y + ticApp.h * 0.3;
         edge(Kind.DEPEND, "«creates»", 0, -28, -6, pt(ticApp.right(), sockY), pt(socket.x, sockY));
+        // engine has preferences
+        edge(Kind.ASSOC, "-preferences  1", 0, 8, 0, pt(prefs.cx(), engine.bottom()), prefs.p('N', 0.5));
         // engine has a GameUI
         double uiY = engine.y + engine.h * 0.35;
         edge(Kind.ASSOC, "-ui  1", 0, -40, -6, pt(engine.x, uiY), pt(gameUI.right(), uiY));
@@ -416,7 +430,7 @@ public class UmlDiagram {
         double plY = Math.min(engine.y + engine.h * 0.2, player.bottom() - 15);
         edge(Kind.DEPEND, "«uses»", 0, -20, -6, pt(engine.right(), plY), pt(player.x, plY));
         double routeX = coreX - 45;
-        edge(Kind.DEPEND, "«creates»", 1, -62, 0, engine.p('E', 0.8), pt(routeX, engine.y + engine.h * 0.8),
+        edge(Kind.DEPEND, "«creates»", 1, -62, -100, engine.p('E', 0.8), pt(routeX, engine.y + engine.h * 0.8),
             pt(routeX, board.y + 30), pt(board.x, board.y + 30));
         // implements Player
         double pY = player.bottom() + 45;
@@ -442,6 +456,8 @@ public class UmlDiagram {
             around("com.tictactoe.ui", UI, 22, gameUI, consoleUI, guiUI, webUI),
             around("com.tictactoe.core", CORE, 22, player, userPlayer, computer, board, piece, mark, options, winner),
             around("com.tictactoe.net", NET, 22, transport, socket, remote),
+            around("com.tictactoe.prefs", PREFS, 22, prefs),
+            around("com.tictactoe.i18n", I18N, 22, messages),
         };
 
         // Legend under the launchers

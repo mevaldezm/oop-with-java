@@ -1,5 +1,7 @@
 package com.tictactoe.core;
 
+import com.tictactoe.i18n.Messages;
+
 public interface Player {
 
     String getName();
@@ -12,8 +14,11 @@ public interface Player {
         // Optional hook for players that need to be notified of opponent moves (e.g. RemotePlayer)
     }
 
-    /** Shown when this player wins, e.g. "The computer wins this time." (UserPlayer overrides it) */
+    /**
+     * Shown when this player wins, e.g. "Opponent wins this time."
+     * UserPlayer and ComputerPlayer override it with their own sentence.
+     */
     default String winMessage() {
-        return "The " + getName().toLowerCase() + " wins this time.";
+        return Messages.get("game.playerWins", getName());
     }
 }

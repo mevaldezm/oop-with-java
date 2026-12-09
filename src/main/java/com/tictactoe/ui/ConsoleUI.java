@@ -4,6 +4,7 @@ import com.tictactoe.core.GameBoard;
 import com.tictactoe.core.GameOptions;
 import com.tictactoe.core.GamePiece;
 import com.tictactoe.core.Mark;
+import com.tictactoe.i18n.Messages;
 import java.util.HashSet;
 import java.util.Scanner;
 import java.util.Set;
@@ -64,29 +65,51 @@ public class ConsoleUI implements GameUI {
     @Override
     public boolean promptKeepPlaying() {
         printPendingBoard();
+        System.out.println();
+        return promptYesNo(Messages.get("console.playAgain"));
+    }
+
+    /** Asks until the answer is yes or no. Q (quit) counts as no. */
+    @Override
+    public boolean promptYesNo(String question) {
+        Boolean answer = askYesNo(question);
+        return answer != null && answer;
+    }
+
+    /**
+     * Asks a yes/no question in the current language: (Y/N) in English, (S/N) in Spanish.
+     * Returns true for yes, false for no, or null when the player quits (Q).
+     */
+    private Boolean askYesNo(String question) {
+        printPendingBoard();
+        char yes = Messages.get("answer.yes").charAt(0);
+        char no = Messages.get("answer.no").charAt(0);
         while (true) {
-            System.out.print("\n" + INDENT + "Play again? (Y/N): ");
+            System.out.print(INDENT + question + " (" + yes + "/" + no + "): ");
             if (!scan.hasNext()) {
-                return false;
+                return null;
             }
             char choice = scan.next().toUpperCase().charAt(0);
-            if (choice == 'Y') {
+            if (choice == yes) {
                 return true;
             }
-            if (choice == 'N') {
+            if (choice == no) {
                 return false;
             }
-            showInvalidInput("Y or N");
+            if (choice == 'Q') {
+                return null;
+            }
+            showInvalidInput(String.valueOf(yes), String.valueOf(no));
         }
     }
 
     @Override
     public GameOptions promptOptions() {
-        System.out.println("\n" + INDENT + paint(GREY, "Tip: type Q at any time to quit."));
+        System.out.println("\n" + INDENT + paint(GREY, Messages.get("console.tipQuit")));
 
         char userMarkChar;
         do {
-            System.out.print(INDENT + "Play as " + paint(BLUE, "X") + " or " + paint(RED, "O") + "? ");
+            System.out.print(INDENT + Messages.get("console.chooseMark", paint(BLUE, "X"), paint(RED, "O")) + " ");
             if (!scan.hasNext()) {
                 return null;
             }
@@ -95,33 +118,23 @@ public class ConsoleUI implements GameUI {
                 return null;
             }
             if (userMarkChar != 'X' && userMarkChar != 'O') {
-                showInvalidInput("X or O");
+                showInvalidInput("X", "O");
             }
         } while (userMarkChar != 'X' && userMarkChar != 'O');
 
-        char starterChar;
-        do {
-            System.out.print(INDENT + "Would you like to go first? (Y/N): ");
-            if (!scan.hasNext()) {
-                return null;
-            }
-            starterChar = scan.next().toUpperCase().charAt(0);
-            if (starterChar == 'Q') {
-                return null;
-            }
-            if (starterChar != 'Y' && starterChar != 'N') {
-                showInvalidInput("Y or N");
-            }
-        } while (starterChar != 'Y' && starterChar != 'N');
+        Boolean goFirst = askYesNo(Messages.get("console.goFirst"));
+        if (goFirst == null) {
+            return null;
+        }
 
         Mark userMark = (userMarkChar == 'X') ? Mark.Cross : Mark.Nought;
-        return new GameOptions(userMark, starterChar == 'Y');
+        return new GameOptions(userMark, goFirst);
     }
 
     @Override
     public String promptCell() {
         printPendingBoard();
-        System.out.print(INDENT + "Your move: pick a square, e.g. B2 (Q to quit): ");
+        System.out.print(INDENT + Messages.get("console.yourMove") + " ");
         if (!scan.hasNext()) {
             return null;
         }
@@ -142,8 +155,8 @@ public class ConsoleUI implements GameUI {
     }
 
     /** Tells the player what a valid answer looks like, e.g. "Please type X or O." */
-    private void showInvalidInput(String expected) {
-        System.out.println(INDENT + paint(RED, "Please type " + expected + "."));
+    private void showInvalidInput(String first, String second) {
+        System.out.println(INDENT + paint(RED, Messages.get("console.typeEither", first, second)));
     }
 
     // ------------------------------------------------------------------ Board
@@ -266,7 +279,7 @@ public class ConsoleUI implements GameUI {
     @Override
     public void showGoodbye() {
         printPendingBoard();
-        System.out.println("\n" + INDENT + "Thanks for playing. See you next time!");
+        System.out.println("\n" + INDENT + Messages.get("console.goodbye"));
     }
 
     @Override

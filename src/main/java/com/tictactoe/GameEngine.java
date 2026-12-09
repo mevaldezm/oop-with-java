@@ -7,15 +7,26 @@ import com.tictactoe.core.GamePiece;
 import com.tictactoe.core.Mark;
 import com.tictactoe.core.Player;
 import com.tictactoe.core.UserPlayer;
+import com.tictactoe.i18n.Messages;
+import com.tictactoe.prefs.GamePreferences;
 import com.tictactoe.ui.GameUI;
+import java.util.Optional;
 
 public class GameEngine {
 
     private final GameUI ui;
+    private final GamePreferences preferences;
     private int gamesPlayed = 0;
 
+    /** Uses the default preferences file (~/.tictactoe/game.properties). */
     public GameEngine(GameUI ui) {
+        this(ui, new GamePreferences());
+    }
+
+    /** The preferences are passed in ("dependency injection"), e.g. a test file. */
+    public GameEngine(GameUI ui, GamePreferences preferences) {
         this.ui = ui;
+        this.preferences = preferences;
     }
 
     public void start() {
@@ -24,7 +35,7 @@ public class GameEngine {
                 break;
             }
 
-            GameOptions options = ui.promptOptions();
+            GameOptions options = chooseOptions();
             if (options == null) {
                 break;
             }
@@ -35,6 +46,36 @@ public class GameEngine {
             }
         }
         ui.showGoodbye();
+    }
+
+    /**
+     * Offers the saved options first ("Play as X and go first, like last time?").
+     * Otherwise asks for new ones and offers to save them. Returns null to quit.
+     */
+    private GameOptions chooseOptions() {
+        Optional<GameOptions> saved = preferences.load();
+        if (saved.isPresent() && ui.promptYesNo(sameAsLastTime(saved.get()))) {
+            return saved.get();
+        }
+
+        GameOptions chosen = ui.promptOptions();
+        if (chosen != null && !chosen.equals(saved.orElse(null))
+                && ui.promptYesNo(Messages.get("prefs.saveQuestion"))) {
+            ui.showMessage(preferences.save(chosen)
+                ? Messages.get("prefs.saved")
+                : Messages.get("prefs.saveFailed", preferences.getFile()));
+        }
+        return chosen;
+    }
+
+    /**
+     * "Play as X and go first, like last time?" or "... let the computer go first ...".
+     * Two whole sentences rather than one sentence glued from pieces: word order
+     * differs between languages, so each translation needs the full sentence.
+     */
+    private static String sameAsLastTime(GameOptions options) {
+        String key = options.userStarts() ? "prefs.sameGoFirst" : "prefs.sameComputerFirst";
+        return Messages.get(key, options.userMark());
     }
 
     public boolean play(final GameOptions options) {
@@ -61,7 +102,7 @@ public class GameEngine {
             }
 
             if (!board.placePiece(move)) {
-                ui.showMessage(current.getName() + " made an invalid move. Game over.");
+                ui.showMessage(Messages.get("game.invalidMove", current.getName()));
                 return false;
             }
 
@@ -78,7 +119,7 @@ public class GameEngine {
             current = next;
         }
 
-        ui.showMessage("It's a draw. Nobody wins.");
+        ui.showMessage(Messages.get("game.draw"));
         return true;
     }
 }

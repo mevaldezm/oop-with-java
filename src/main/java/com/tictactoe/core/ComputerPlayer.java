@@ -1,5 +1,7 @@
 package com.tictactoe.core;
 
+import com.tictactoe.i18n.Messages;
+
 public class ComputerPlayer implements Player {
 
     private final Mark mark;
@@ -18,6 +20,11 @@ public class ComputerPlayer implements Player {
     @Override
     public String getName() {
         return name;
+    }
+
+    @Override
+    public String winMessage() {
+        return Messages.get("game.computerWins");
     }
 
     @Override

@@ -28,6 +28,17 @@ java docs/UmlDiagram.java docs/tic-class-diagram.png
 See [docs/infra.txt](docs/infra.txt) for the project tree, build and runtime
 requirements, network ports and the web API.
 
+## Languages
+
+The console game is available in English and Spanish. It follows the computer's
+language, or you can choose one with `-Dtictactoe.lang`:
+
+```
+mvn -q compile exec:java "-Dexec.mainClass=com.tictactoe.TicAppConsole" "-Dtictactoe.lang=es"
+```
+
+See [docs/i18n.txt](docs/i18n.txt) for how translation works and the homework exercises.
+
 ## Console
 
 ```

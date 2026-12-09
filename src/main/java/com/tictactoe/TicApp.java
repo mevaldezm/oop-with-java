@@ -3,6 +3,7 @@ package com.tictactoe;
 import com.tictactoe.core.Mark;
 import com.tictactoe.core.Player;
 import com.tictactoe.core.UserPlayer;
+import com.tictactoe.i18n.Messages;
 import com.tictactoe.net.GameTransport;
 import com.tictactoe.net.RemotePlayer;
 import com.tictactoe.net.SocketTransport;
@@ -72,16 +73,16 @@ public class TicApp {
 
     private static void runMenu(GameUI ui) {
         ui.showMessage("");
-        ui.showMessage("Select a game mode:");
+        ui.showMessage(Messages.get("menu.title"));
         ui.showMessage("");
-        ui.showMessage("  1  Play against the computer");
-        ui.showMessage("  2  Host a network game");
-        ui.showMessage("  3  Join a network game");
-        ui.showMessage("  Q  Quit");
+        ui.showMessage("  1  " + Messages.get("menu.vsComputer"));
+        ui.showMessage("  2  " + Messages.get("menu.host"));
+        ui.showMessage("  3  " + Messages.get("menu.join"));
+        ui.showMessage("  Q  " + Messages.get("menu.quit"));
         ui.showMessage("");
 
         while (true) {
-            String choice = ui.promptText("Your choice: ");
+            String choice = ui.promptText(Messages.get("menu.choice") + " ");
             if (choice == null || choice.equalsIgnoreCase("Q")) {
                 ui.showGoodbye();
                 return;
@@ -114,7 +115,7 @@ public class TicApp {
                     runClient(ui, host, parsePort(portInput, DEFAULT_PORT));
                     return;
                 }
-                default -> ui.showMessage("Please type 1, 2, 3 or Q.");
+                default -> ui.showMessage(Messages.get("menu.invalid"));
             }
         }
     }

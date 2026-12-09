@@ -196,6 +196,13 @@ public class GuiUI implements GameUI {
     }
 
     @Override
+    public boolean promptYesNo(String question) {
+        int choice = callOnEdt(() -> JOptionPane.showConfirmDialog(frame,
+            question, "Tic-Tac-Toe", JOptionPane.YES_NO_OPTION), -1);
+        return choice == JOptionPane.YES_OPTION;
+    }
+
+    @Override
     public String promptText(String prompt) {
         return callOnEdt(() -> JOptionPane.showInputDialog(frame, prompt), null);
     }
