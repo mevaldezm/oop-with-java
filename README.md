@@ -88,4 +88,3 @@ mvn -q exec:java "-Dexec.mainClass=com.tictactoe.TicAppConsole" "-Dexec.args=--j
 mvn -q compile exec:java "-Dexec.args=--gui"
 mvn -q compile exec:java "-Dexec.args=--web --host 5000"
 ```
-#claude --resume cbc04500-6e34-45b9-a1c0-6bc932dc7ddc
