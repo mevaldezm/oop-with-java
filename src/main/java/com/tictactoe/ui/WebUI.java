@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import com.tictactoe.core.GameBoard;
 import com.tictactoe.core.GameOptions;
+import com.tictactoe.core.GamePiece;
 import com.tictactoe.core.Mark;
 import java.io.IOException;
 import java.io.InputStream;
@@ -25,7 +26,8 @@ import java.util.regex.Pattern;
  * promptKeepPlaying() until the browser sends a request. The browser polls
  * GET /api/board to see the board, status message and whose turn it is.
  *
- *   GET  /api/board  -> {"board":{"A1":"X"},"message":"...","yourTurn":true,"gameOver":false}
+ *   GET  /api/board  -> {"board":{"A1":"X"},"winningLine":["A1","B2","C3"],"message":"...",
+ *                        "yourTurn":true,"gameOver":false}
  *   POST /api/move   <- {"cell":"B2"}
  *   POST /api/new    starts another game once the current one is over
  *   GET  /*          static files (index.html, js/site.js) from classpath /static
@@ -48,6 +50,7 @@ public class WebUI implements GameUI {
 
     // State read by GET /api/board
     private volatile String boardJson = "{}";
+    private volatile String winningLineJson = "[]";
     private volatile String message = "";
     private volatile boolean waitingForMove = false;
     private volatile boolean gameOver = false;
@@ -129,6 +132,17 @@ public class WebUI implements GameUI {
         }
         boolean anyMoves = sb.length() > 1;
         boardJson = sb.append('}').toString();
+
+        // Cells of the winning line, e.g. ["A1","B2","C3"], or [] while nobody has won
+        StringBuilder line = new StringBuilder("[");
+        for (GamePiece piece : board.getWinningLine()) {
+            if (line.length() > 1) {
+                line.append(',');
+            }
+            line.append('"').append(GameBoard.toCellName(piece.getRow(), piece.getCol())).append('"');
+        }
+        winningLineJson = line.append(']').toString();
+
         if (anyMoves) {
             message = ""; // a move was made, so "Waiting for..." etc. no longer applies
         }
@@ -141,8 +155,8 @@ public class WebUI implements GameUI {
 
     @Override
     public void showGoodbye() {
-        // Keep the result ("You won!!") visible instead of replacing it
-        message = message.isEmpty() ? "Thank you for playing" : message + " Thank you for playing";
+        // Keep the result ("You win!") visible instead of replacing it
+        message = message.isEmpty() ? "Thanks for playing!" : message + " Thanks for playing!";
     }
 
     @Override
@@ -155,6 +169,7 @@ public class WebUI implements GameUI {
 
     private void handleBoard(HttpExchange ex) throws IOException {
         String json = "{\"board\":" + boardJson
+            + ",\"winningLine\":" + winningLineJson
             + ",\"message\":\"" + escapeJson(message) + "\""
             + ",\"yourTurn\":" + waitingForMove
             + ",\"gameOver\":" + gameOver + "}";

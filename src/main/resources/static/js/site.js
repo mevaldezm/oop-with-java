@@ -1,6 +1,6 @@
 // Endpoints served by the Java WebUI (same server that serves this page)
 const MOVE_URL = "/api/move";   // POST { cell }
-const BOARD_URL = "/api/board"; // GET  -> { board: { "A1": "X" }, message, yourTurn, gameOver }
+const BOARD_URL = "/api/board"; // GET  -> { board: { "A1": "X" }, winningLine, message, yourTurn, gameOver }
 const NEW_GAME_URL = "/api/new"; // POST, once the game is over
 const POLL_MS = 1000;
 
@@ -69,20 +69,24 @@ async function refreshBoard() {
         }
         render(await response.json());
     } catch (err) {
-        document.getElementById("status").textContent = "Cannot reach the game server";
+        document.getElementById("status").textContent = "Can't reach the game server. Is TicAppWeb still running?";
     }
 }
 
 function render(state) {
+    const winningLine = state.winningLine || [];   // e.g. ["A1", "B2", "C3"]
     for (const td of document.querySelectorAll("#board tbody td")) {
-        setMark(td, state.board[getCell(td)] || "");
+        const cell = getCell(td);
+        setMark(td, state.board[cell] || "");
+        td.classList.toggle("win", winningLine.includes(cell));
     }
 
     yourTurn = state.yourTurn;
     document.querySelector("#board table").classList.toggle("playable", yourTurn);
 
     const status = document.getElementById("status");
-    const fallback = state.yourTurn ? "Your turn" : (state.gameOver ? "" : "Waiting...");
+    const fallback = state.yourTurn ? "Your turn: click a square"
+        : (state.gameOver ? "" : "Waiting for the other player...");
     status.textContent = state.message || fallback;
     status.classList.toggle("your-turn", yourTurn);
     document.getElementById("new-game").hidden = !state.gameOver;

@@ -2,6 +2,7 @@ package com.tictactoe.ui;
 
 import com.tictactoe.core.GameBoard;
 import com.tictactoe.core.GameOptions;
+import com.tictactoe.core.GamePiece;
 import com.tictactoe.core.Mark;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -21,6 +22,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 
 /**
  * A GameUI that shows the game in a desktop window, built with Swing.
@@ -43,6 +45,7 @@ public class GuiUI implements GameUI {
     private static final Font MARK_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 48);
     private static final Color X_COLOR = new Color(0x1565C0); // blue
     private static final Color O_COLOR = new Color(0xC62828); // red
+    private static final Color HIGHLIGHT = new Color(0xFFF59D); // soft yellow, for the winning line
 
     private final BlockingQueue<String> clicks = new LinkedBlockingQueue<>();
     private final JButton[][] cells = new JButton[GameBoard.ROWS][GameBoard.COLS];
@@ -131,18 +134,33 @@ public class GuiUI implements GameUI {
         }
         boolean clearStatus = anyMoves; // a move was made, so the old status no longer applies
 
+        boolean[][] winning = new boolean[GameBoard.ROWS][GameBoard.COLS];
+        for (GamePiece piece : board.getWinningLine()) {
+            winning[piece.getRow()][piece.getCol()] = true;
+        }
+
         runOnEdt(() -> {
             for (int r = 0; r < GameBoard.ROWS; r++) {
                 for (int c = 0; c < GameBoard.COLS; c++) {
                     Mark mark = marks[r][c];
-                    cells[r][c].setText(mark == Mark.Empty ? "" : mark.toString());
-                    cells[r][c].setForeground(mark == Mark.Cross ? X_COLOR : O_COLOR);
+                    JButton cell = cells[r][c];
+                    cell.setText(mark == Mark.Empty ? "" : mark.toString());
+                    cell.setForeground(mark == Mark.Cross ? X_COLOR : O_COLOR);
+                    highlight(cell, winning[r][c]);
                 }
             }
             if (clearStatus) {
                 status.setText(" ");
             }
         });
+    }
+
+    /** Paints a square with the yellow "highlighter" color, or back to a normal button. */
+    private static void highlight(JButton cell, boolean on) {
+        // A plain background color only shows once the button stops drawing its own look
+        cell.setContentAreaFilled(!on);
+        cell.setOpaque(on);
+        cell.setBackground(on ? HIGHLIGHT : UIManager.getColor("Button.background"));
     }
 
     @Override
@@ -154,14 +172,14 @@ public class GuiUI implements GameUI {
     public GameOptions promptOptions() {
         String[] marks = { "X", "O" };
         int markChoice = callOnEdt(() -> JOptionPane.showOptionDialog(frame,
-            "Which mark do you want?", "New game",
+            "Would you like to play as X or O?", "New game",
             JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, marks, marks[0]), -1);
         if (markChoice < 0) {
             return null; // dialog closed: quit
         }
 
         int startChoice = callOnEdt(() -> JOptionPane.showConfirmDialog(frame,
-            "Do you want to play first?", "New game", JOptionPane.YES_NO_OPTION), -1);
+            "Would you like to go first?", "New game", JOptionPane.YES_NO_OPTION), -1);
         if (startChoice < 0) {
             return null;
         }
@@ -173,7 +191,7 @@ public class GuiUI implements GameUI {
     @Override
     public boolean promptKeepPlaying() {
         int choice = callOnEdt(() -> JOptionPane.showConfirmDialog(frame,
-            status.getText() + "\nPlay again?", "Game over", JOptionPane.YES_NO_OPTION), -1);
+            status.getText() + "\nWould you like to play again?", "Game over", JOptionPane.YES_NO_OPTION), -1);
         return choice == JOptionPane.YES_OPTION;
     }
 
@@ -186,7 +204,7 @@ public class GuiUI implements GameUI {
     public void showGoodbye() {
         runOnEdt(() -> {
             String last = status.getText().isBlank() ? "" : status.getText() + "\n";
-            JOptionPane.showMessageDialog(frame, last + "Thank you for playing");
+            JOptionPane.showMessageDialog(frame, last + "Thanks for playing. See you next time!");
         });
     }
 

@@ -313,10 +313,11 @@ public class UmlDiagram {
             "+getName(): String",
             "+getMark(): Mark",
             "+nextMove(board: GameBoard): GamePiece",
-            "+onOpponentMove(move: GamePiece): void «default»");
+            "+onOpponentMove(move: GamePiece): void «default»",
+            "+winMessage(): String «default»");
         Box userPlayer = new Box("UserPlayer", CORE)
             .f("-name: String", "-mark: Mark", "-moveSupplier: Supplier<String>", "-errorReporter: Consumer<String>")
-            .m("+nextMove(board: GameBoard): GamePiece");
+            .m("+nextMove(board: GameBoard): GamePiece", "+winMessage(): String");
         Box computer = new Box("ComputerPlayer", CORE)
             .f("-name: String", "-mark: Mark")
             .m("+nextMove(board: GameBoard): GamePiece", "-findCompletingMove(board, target): GamePiece");
@@ -326,6 +327,7 @@ public class UmlDiagram {
                "+canMarkCell(cell: String): boolean",
                "+getMark(row: int, col: int): Mark",
                "+getWinningMark(): Mark",
+               "+getWinningLine(): List<GamePiece>",
                "+isFull(): boolean",
                "_+toCellName(row: int, col: int): String",
                "+getRow(cell: String): int",

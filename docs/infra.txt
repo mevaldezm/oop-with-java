@@ -94,7 +94,9 @@ Timeouts (SocketTransport): 5 minutes to wait for an opponent or a move,
 4. WEB API (WebUI)
 ------------------
 
-GET  /api/board   {"board":{"A1":"X"},"message":"...","yourTurn":true,"gameOver":false}
+GET  /api/board   {"board":{"A1":"X"},"winningLine":["A1","B2","C3"],"message":"...",
+                   "yourTurn":true,"gameOver":false}
+                  winningLine is [] until someone wins
 POST /api/move    {"cell":"B2"}     -> 200 OK, or 409 when it is not your turn
 POST /api/new     start another game once the current one is over
 GET  /            index.html and other files from resources/static (html, js, css, png, svg)

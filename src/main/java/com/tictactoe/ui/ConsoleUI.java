@@ -2,8 +2,11 @@ package com.tictactoe.ui;
 
 import com.tictactoe.core.GameBoard;
 import com.tictactoe.core.GameOptions;
+import com.tictactoe.core.GamePiece;
 import com.tictactoe.core.Mark;
+import java.util.HashSet;
 import java.util.Scanner;
+import java.util.Set;
 
 /**
  * A GameUI for the terminal.
@@ -20,6 +23,7 @@ public class ConsoleUI implements GameUI {
     private static final String BLUE = "\u001B[1;34m"; // bold blue
     private static final String RED = "\u001B[1;31m";  // bold red
     private static final String GREY = "\u001B[90m";
+    private static final String HIGHLIGHT = "\u001B[103m"; // bright yellow background
 
     private static final String INDENT = "  ";
     private static final int CELL_WIDTH = 5;
@@ -72,17 +76,17 @@ public class ConsoleUI implements GameUI {
             if (choice == 'N') {
                 return false;
             }
-            showInvalidInput();
+            showInvalidInput("Y or N");
         }
     }
 
     @Override
     public GameOptions promptOptions() {
-        System.out.println("\n" + INDENT + paint(GREY, "Enter Q at any prompt to quit"));
+        System.out.println("\n" + INDENT + paint(GREY, "Tip: type Q at any time to quit."));
 
         char userMarkChar;
         do {
-            System.out.print(INDENT + "Choose your mark (" + paint(BLUE, "X") + "/" + paint(RED, "O") + "): ");
+            System.out.print(INDENT + "Play as " + paint(BLUE, "X") + " or " + paint(RED, "O") + "? ");
             if (!scan.hasNext()) {
                 return null;
             }
@@ -91,13 +95,13 @@ public class ConsoleUI implements GameUI {
                 return null;
             }
             if (userMarkChar != 'X' && userMarkChar != 'O') {
-                showInvalidInput();
+                showInvalidInput("X or O");
             }
         } while (userMarkChar != 'X' && userMarkChar != 'O');
 
         char starterChar;
         do {
-            System.out.print(INDENT + "Do you want to go first? (Y/N): ");
+            System.out.print(INDENT + "Would you like to go first? (Y/N): ");
             if (!scan.hasNext()) {
                 return null;
             }
@@ -106,7 +110,7 @@ public class ConsoleUI implements GameUI {
                 return null;
             }
             if (starterChar != 'Y' && starterChar != 'N') {
-                showInvalidInput();
+                showInvalidInput("Y or N");
             }
         } while (starterChar != 'Y' && starterChar != 'N');
 
@@ -117,7 +121,7 @@ public class ConsoleUI implements GameUI {
     @Override
     public String promptCell() {
         printPendingBoard();
-        System.out.print(INDENT + "Your move (e.g. B2, Q to quit): ");
+        System.out.print(INDENT + "Your move: pick a square, e.g. B2 (Q to quit): ");
         if (!scan.hasNext()) {
             return null;
         }
@@ -137,8 +141,9 @@ public class ConsoleUI implements GameUI {
         return scan.next().trim();
     }
 
-    private void showInvalidInput() {
-        System.out.println(INDENT + paint(RED, "Invalid input, please try again."));
+    /** Tells the player what a valid answer looks like, e.g. "Please type X or O." */
+    private void showInvalidInput(String expected) {
+        System.out.println(INDENT + paint(RED, "Please type " + expected + "."));
     }
 
     // ------------------------------------------------------------------ Board
@@ -190,10 +195,21 @@ public class ConsoleUI implements GameUI {
         // Line between rows: ─────┼─────┼─────
         String divider = String.join("┼", java.util.Collections.nCopies(GameBoard.COLS, "─".repeat(CELL_WIDTH)));
 
+        // Cells of the winning line (if any), e.g. "0,0" "1,1" "2,2"
+        Set<String> winning = new HashSet<>();
+        for (GamePiece piece : board.getWinningLine()) {
+            winning.add(piece.getRow() + "," + piece.getCol());
+        }
+
         for (int r = 0; r < GameBoard.ROWS; r++) {
             sb.append(INDENT).append(' ').append(paint(GREY, String.valueOf(board.getRowName(r)))).append("  ");
             for (int c = 0; c < GameBoard.COLS; c++) {
-                sb.append(center(markText(board.getMark(r, c)), 1));
+                Mark mark = board.getMark(r, c);
+                if (winning.contains(r + "," + c)) {
+                    sb.append(center(winningMarkText(mark), 3));
+                } else {
+                    sb.append(center(markText(mark), 1));
+                }
                 if (c < GameBoard.COLS - 1) {
                     sb.append('│');
                 }
@@ -213,6 +229,18 @@ public class ConsoleUI implements GameUI {
             case Nought -> paint(RED, "O");
             default -> " ";
         };
+    }
+
+    /**
+     * A mark on the winning line, 3 characters wide: " X " on a yellow
+     * "highlighter" background, or "[X]" when colors are off.
+     */
+    private String winningMarkText(Mark mark) {
+        if (!color) {
+            return "[" + mark + "]";
+        }
+        String markColor = (mark == Mark.Cross) ? BLUE : RED;
+        return markColor + HIGHLIGHT + " " + mark + " " + RESET;
     }
 
     /** Centers text that is {@code visibleLength} characters wide (color codes take no space). */
@@ -238,7 +266,7 @@ public class ConsoleUI implements GameUI {
     @Override
     public void showGoodbye() {
         printPendingBoard();
-        System.out.println("\n" + INDENT + "Thank you for playing!");
+        System.out.println("\n" + INDENT + "Thanks for playing. See you next time!");
     }
 
     @Override

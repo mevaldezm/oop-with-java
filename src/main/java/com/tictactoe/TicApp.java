@@ -74,7 +74,7 @@ public class TicApp {
         ui.showMessage("");
         ui.showMessage("Select a game mode:");
         ui.showMessage("");
-        ui.showMessage("  1  Play vs Computer");
+        ui.showMessage("  1  Play against the computer");
         ui.showMessage("  2  Host a network game");
         ui.showMessage("  3  Join a network game");
         ui.showMessage("  Q  Quit");
@@ -92,7 +92,7 @@ public class TicApp {
                     return;
                 }
                 case "2" -> {
-                    String portInput = ui.promptText("Port (e.g. " + DEFAULT_PORT + "): ");
+                    String portInput = ui.promptText("Port number (e.g. " + DEFAULT_PORT + "): ");
                     if (portInput == null || portInput.equalsIgnoreCase("Q")) {
                         ui.showGoodbye();
                         return;
@@ -101,12 +101,12 @@ public class TicApp {
                     return;
                 }
                 case "3" -> {
-                    String host = ui.promptText("Host (e.g. " + DEFAULT_HOST + "): ");
+                    String host = ui.promptText("Host computer's name or IP address (e.g. " + DEFAULT_HOST + "): ");
                     if (host == null || host.equalsIgnoreCase("Q")) {
                         ui.showGoodbye();
                         return;
                     }
-                    String portInput = ui.promptText("Port (e.g. " + DEFAULT_PORT + "): ");
+                    String portInput = ui.promptText("Port number (e.g. " + DEFAULT_PORT + "): ");
                     if (portInput == null || portInput.equalsIgnoreCase("Q")) {
                         ui.showGoodbye();
                         return;
@@ -114,7 +114,7 @@ public class TicApp {
                     runClient(ui, host, parsePort(portInput, DEFAULT_PORT));
                     return;
                 }
-                default -> ui.showMessage("Invalid choice. Enter 1, 2, 3, or Q.");
+                default -> ui.showMessage("Please type 1, 2, 3 or Q.");
             }
         }
     }
@@ -127,7 +127,7 @@ public class TicApp {
             Player remote = new RemotePlayer("Opponent", Mark.Nought, transport, ui::showMessage);
             new GameEngine(ui).play(local, remote);
         } catch (IOException e) {
-            ui.showMessage("Network error: " + e.getMessage());
+            ui.showMessage("Couldn't connect: " + e.getMessage());
         }
         ui.showGoodbye();
     }
@@ -135,12 +135,12 @@ public class TicApp {
     private static void runClient(GameUI ui, String host, int port) {
         ui.showMessage("Connecting to " + host + ":" + port + "...");
         try (GameTransport transport = SocketTransport.connect(host, port)) {
-            ui.showMessage("Connected! You are O (opponent goes first).");
+            ui.showMessage("Connected! You are O. Your opponent goes first.");
             Player remote = new RemotePlayer("Opponent", Mark.Cross, transport, ui::showMessage);
             Player local = new UserPlayer("You", Mark.Nought, ui::promptCell, ui::showMessage);
             new GameEngine(ui).play(remote, local);
         } catch (IOException e) {
-            ui.showMessage("Network error: " + e.getMessage());
+            ui.showMessage("Couldn't connect: " + e.getMessage());
         }
         ui.showGoodbye();
     }

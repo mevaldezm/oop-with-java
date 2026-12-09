@@ -8,6 +8,7 @@
     --x-color: #1565c0;     /* blue, same as the Swing version */
     --o-color: #c62828;     /* red */
     --hover: #e3f2fd;
+    --win: #fff59d;         /* soft yellow, for the winning line */
     --cell: min(110px, 24vw);   /* square size; shrinks on narrow screens */
     --line: min(8px, 1.8vw);    /* thickness of the # lines */
 }
@@ -73,6 +74,9 @@ body {
 
 #board td.mark-x { color: var(--x-color); }
 #board td.mark-o { color: var(--o-color); }
+
+/* The three squares of the winning line, like a highlighter pen */
+#board td.win { background-color: var(--win); }
 
 /* While it's your turn, empty squares react to the mouse */
 #board table.playable td:empty { cursor: pointer; }

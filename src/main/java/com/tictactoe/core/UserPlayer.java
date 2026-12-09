@@ -42,8 +42,16 @@ public class UserPlayer implements Player {
                 return new GamePiece(board.getRow(cell), board.getCol(cell), mark);
             }
             if (errorReporter != null) {
-                errorReporter.accept("You entered an invalid or occupied cell. Try again.");
+                boolean onBoard = board.getRow(cell) >= 0 && board.getCol(cell) >= 0;
+                errorReporter.accept(onBoard
+                    ? cell + " is taken. Pick an empty square."
+                    : cell + " isn't on the board. Use a letter A-C and a number 1-3, e.g. B2.");
             }
         }
+    }
+
+    @Override
+    public String winMessage() {
+        return "You win!";
     }
 }

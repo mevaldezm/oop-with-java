@@ -1,5 +1,8 @@
 package com.tictactoe.core;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class GameBoard {
 
     public static final int ROWS = 3;
@@ -7,6 +10,18 @@ public class GameBoard {
 
     private static final char[] COLUMN_NAMES = { 'A', 'B', 'C' };
     private static final char[] ROW_NAMES = { '1', '2', '3' };
+
+    /** The 8 ways to win, each as three {row, col} cells. */
+    private static final int[][][] LINES = {
+        { { 0, 0 }, { 0, 1 }, { 0, 2 } }, // rows
+        { { 1, 0 }, { 1, 1 }, { 1, 2 } },
+        { { 2, 0 }, { 2, 1 }, { 2, 2 } },
+        { { 0, 0 }, { 1, 0 }, { 2, 0 } }, // columns
+        { { 0, 1 }, { 1, 1 }, { 2, 1 } },
+        { { 0, 2 }, { 1, 2 }, { 2, 2 } },
+        { { 0, 0 }, { 1, 1 }, { 2, 2 } }, // diagonals
+        { { 0, 2 }, { 1, 1 }, { 2, 0 } },
+    };
 
     private final Mark[][] grid;
 
@@ -82,24 +97,30 @@ public class GameBoard {
         return true;
     }
 
+    /** The mark of the winner (Cross or Nought), or Mark.Empty if nobody has won yet. */
     public Mark getWinningMark() {
-        for (int r = 0; r < ROWS; r++) {
-            if (grid[r][0] != Mark.Empty && grid[r][0] == grid[r][1] && grid[r][0] == grid[r][2]) {
-                return grid[r][0];
+        List<GamePiece> line = getWinningLine();
+        return line.isEmpty() ? Mark.Empty : line.get(0).getMark();
+    }
+
+    /**
+     * The three pieces that make the winning line, or an empty list if nobody
+     * has won yet. The UIs use this to highlight the line.
+     */
+    public List<GamePiece> getWinningLine() {
+        for (int[][] line : LINES) {
+            Mark first = grid[line[0][0]][line[0][1]];
+            if (first != Mark.Empty
+                    && first == grid[line[1][0]][line[1][1]]
+                    && first == grid[line[2][0]][line[2][1]]) {
+                List<GamePiece> pieces = new ArrayList<>();
+                for (int[] cell : line) {
+                    pieces.add(new GamePiece(cell[0], cell[1], first));
+                }
+                return pieces;
             }
         }
-        for (int c = 0; c < COLS; c++) {
-            if (grid[0][c] != Mark.Empty && grid[0][c] == grid[1][c] && grid[0][c] == grid[2][c]) {
-                return grid[0][c];
-            }
-        }
-        if (grid[0][0] != Mark.Empty && grid[0][0] == grid[1][1] && grid[1][1] == grid[2][2]) {
-            return grid[0][0];
-        }
-        if (grid[0][2] != Mark.Empty && grid[0][2] == grid[1][1] && grid[1][1] == grid[2][0]) {
-            return grid[0][2];
-        }
-        return Mark.Empty;
+        return List.of();
     }
 
     public int[] getCell(String cell) {

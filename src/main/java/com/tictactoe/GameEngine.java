@@ -61,7 +61,7 @@ public class GameEngine {
             }
 
             if (!board.placePiece(move)) {
-                ui.showMessage("Invalid move from " + current.getName() + ".");
+                ui.showMessage(current.getName() + " made an invalid move. Game over.");
                 return false;
             }
 
@@ -69,7 +69,7 @@ public class GameEngine {
             ui.showBoard(board);
 
             if (board.getWinningMark() != Mark.Empty) {
-                ui.showMessage(current.getName() + " won!!");
+                ui.showMessage(current.winMessage());
                 return true;
             }
 
@@ -78,7 +78,7 @@ public class GameEngine {
             current = next;
         }
 
-        ui.showMessage("Draw. Neither won !!");
+        ui.showMessage("It's a draw. Nobody wins.");
         return true;
     }
 }

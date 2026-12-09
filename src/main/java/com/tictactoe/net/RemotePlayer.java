@@ -37,11 +37,11 @@ public class RemotePlayer implements Player {
     @Override
     public GamePiece nextMove(GameBoard board) {
         if (statusReporter != null) {
-            statusReporter.accept("Waiting for " + name + "'s move...");
+            statusReporter.accept("Waiting for your " + name.toLowerCase() + "'s move...");
         }
         GamePiece move = transport.receiveMove(board, mark);
         if (move == null && statusReporter != null) {
-            statusReporter.accept(name + " left the game, sent an invalid move, or did not respond in time.");
+            statusReporter.accept("Game over: your " + name.toLowerCase() + " left, timed out or sent an invalid move.");
         }
         return move;
     }

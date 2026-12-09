@@ -1,0 +1,25 @@
+How it works (ConsoleUI.java ):
+- showBoard() no longer prints. It saves the drawn board and replaces any earlier one that hasn't been shown yet.
+- printPendingBoard() prints the saved board once and then clears it. It runs right before anything that needs the 
+player's attention: the move prompt, a message (such as "You won!!" or "Waiting for Opponent's move..."), "Play again?" and the goodbye.
+
+GameEngine is unchanged and still calls showBoard after every move; the GUI and web versions simply redraw each time. 
+The engine reports what happened, and each GameUI implementation decides how to show it.
+
+
+The winning-line highlight works in all three versions. When someone wins, the three winning squares are tinted soft yellow, like a highlighter pen. Nothing blinks, and the colour stays the same whether you win or lose.
+
+How it's built
+- GameBoard has a new getWinningLine(). It returns the three winning pieces, or an empty list while nobody has won. The win check is now written once, as a list of the 8 possible lines, and getWinningMark() reuses it, so the rules aren't duplicated.
+- Each UI already receives the board in showBoard(board), so each asks the board for the line itself. GameUI and GameEngine didn't change. It's the same lesson again: the board knows what happened, and each front end decides how to show it.
+
+What each version shows
+- Console: the three marks get a yellow background. With colours off, they appear in brackets as [X], so the line is still visible.
+- Swing window: the three buttons turn yellow.
+- Web page: /api/board now includes "winningLine": ["A1","A2","A3"], and the page tints those squares through CSS (--win in styles.css). "New game" clears the tint.
+
+Testing
+- A scratch check found all 8 winning lines correctly, and a full board with no winner returned no line.
+- I played winning games in the console with colours on and off, on the web page with a headless Edge screenshot, and in the Swing window, saving a picture. 
+In each, the winning column was highlighted.
+- Not tested: clearing the highlight in the Swing window when you start a new game. The code resets each button to its normal look, but I only played a single game there.
