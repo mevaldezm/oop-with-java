@@ -1,4 +1,14 @@
 {
+    // Learning mode: write the code yourself. Programming is learned like math, by hand.
+    // These turn off the AI chat, agents and inline suggestions for this project only.
+    // When you master the fundamentals, set them back to taste.
+    "chat.disableAIFeatures": true,
+    "github.copilot.enable": { "*": false },
+    "editor.inlineSuggest.enabled": false,
+
+    "files.encoding": "utf8",
+    "java.configuration.updateBuildConfiguration": "automatic",
+
     "java.project.sourcePaths": [
         "src/main/java"
     ],
