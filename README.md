@@ -39,3 +39,9 @@ oop-with-java/
 | A single-file Java example | `cd examples/ch02/s11-class-members` then `java ContactApp.java` |
 | A C example | `gcc -std=c11 -Wall -o program.exe linked-list-global.c` then `program.exe` |
 | A Java project (Maven) | `cd projects/bookstore/stage-1-array` then `mvn -q compile exec:java` |
+
+## License
+
+The code in this repository is released under the [MIT License](LICENSE): you may use, copy and adapt
+it, keeping the copyright notice. The book's text is not part of this repository and is not covered
+by this license.
