@@ -1,0 +1,11 @@
+{
+    // VS Code (and editors built on it, such as Antigravity) offers to install these
+    // when the folder is opened.
+    "recommendations": [
+        "vscjava.vscode-java-pack"
+    ],
+    "unwantedRecommendations": [
+        "github.copilot",
+        "github.copilot-chat"
+    ]
+}

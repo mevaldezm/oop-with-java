@@ -1,0 +1,23 @@
+# Java / Maven
+target/
+*.class
+*.jar
+out/
+bin/
+
+# C
+*.exe
+*.o
+*.obj
+*.pdb
+*.ilk
+
+# Editors (keep the shared VS Code settings)
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Operating system
+Thumbs.db
+.DS_Store
