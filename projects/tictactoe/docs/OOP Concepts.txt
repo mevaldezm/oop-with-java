@@ -1,0 +1,21 @@
+┌──────────────────────────────┬──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│           Concept            │                                                  Where it shows up                                                   │
+├──────────────────────────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Interfaces / abstraction     │ Player, GameUI and GameTransport describe what something does, not how                                               │
+├──────────────────────────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Polymorphism                 │ GameEngine.play(first, second) doesn't know or care whether it's a UserPlayer, ComputerPlayer or RemotePlayer        │
+├──────────────────────────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Swappable implementations    │ ConsoleUI, WebUI and the GuiUI stub can be swapped without touching GameEngine. Adding the web version needed no     │
+│                              │ engine changes, which is a nice demo                                                                                 │
+├──────────────────────────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Encapsulation                │ GameBoard keeps its grid private; other code goes through placePiece, canMarkCell and getWinningMark                 │
+├──────────────────────────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Composition over inheritance │ RemotePlayer has a GameTransport instead of extending a socket class                                                 │
+├──────────────────────────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Default methods              │ Player.onOpponentMove() is optional; only RemotePlayer overrides it                                                  │
+├──────────────────────────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Enums and records            │ Mark (an enum with a field and toString), Winner, and GameOptions as a record                                        │
+├──────────────────────────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Dependency injection (plain  │ UserPlayer receives Supplier<String> and Consumer<String>, so it works with any UI                                   │
+│ Java)                        │                                                                                                                      │
+└──────────────────────────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

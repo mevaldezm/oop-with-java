@@ -1,0 +1,107 @@
+TIC-TAC-TOE - TRANSLATION (i18n)
+================================
+
+"i18n" is short for "internationalization": the 18 letters between the i and the n.
+It means writing the program so its text can be shown in other languages
+without changing the code.
+
+
+1. HOW IT WORKS
+---------------
+
+All text lives in .properties files under src/main/resources/i18n/:
+
+    messages.properties       English (also used when a translation is missing)
+    messages_es.properties    Spanish
+
+Each line is   key = text   and every language file has the same keys:
+
+    messages.properties       move.taken = {0} is taken. Pick an empty square.
+    messages_es.properties    move.taken = La casilla {0} está ocupada. Elige una casilla vacía.
+
+The code never contains the text itself, only the key:
+
+    Messages.get("move.taken", "B2")    ->  "B2 is taken. Pick an empty square."
+                                            "La casilla B2 está ocupada. Elige una casilla vacía."
+
+Messages (com.tictactoe.i18n.Messages) uses two JDK classes:
+    ResourceBundle   picks the file for the current language
+    MessageFormat    fills in the {0}, {1} ... placeholders
+
+Choosing the language:
+    - by default, the computer's language (Locale.getDefault())
+    - or force one:  -Dtictactoe.lang=es   (or en)
+
+    mvn -q compile exec:java "-Dexec.mainClass=com.tictactoe.TicAppConsole" "-Dtictactoe.lang=es"
+
+
+2. RULES FOR THE .properties FILES
+----------------------------------
+
+- Translate the text, never the key.
+- Write an apostrophe twice: It''s, isn''t. (A single ' is MessageFormat's quote character.)
+- Keep whole sentences. Don't build a sentence from pieces in code
+  ("Play as " + mark + " and go first"): word order changes between languages.
+  Use one key per sentence with placeholders instead (see prefs.sameGoFirst).
+- A key that is missing everywhere shows on screen as !key.name!, so it is easy to spot.
+- The files are UTF-8, so accents and ¿ ¡ ñ can be typed directly.
+
+
+3. WHAT IS ALREADY TRANSLATED (worked example)
+----------------------------------------------
+
+Everything a player sees in a CONSOLE game against the computer:
+
+    TicApp          main menu
+    ConsoleUI       prompts, yes/no answers (Y/N in English, S/N in Spanish), goodbye
+    GameEngine      draw, invalid move, saved-preferences questions
+    UserPlayer      "B2 is taken", "D9 isn't on the board", "You win!"
+    ComputerPlayer  "The computer wins this time."
+    Player          default win message for any other player
+
+
+4. HOMEWORK
+-----------
+
+Still in English (search the code for the quoted text):
+
+ a) Swing window - GuiUI
+      "Your turn: click a square", "Would you like to play as X or O?",
+      "Would you like to go first?", "Would you like to play again?",
+      "New game", "Game over", "Thanks for playing. See you next time!"
+      Tip: the Yes/No buttons of JOptionPane are already translated by Java.
+      Why? What decides their language?
+
+ b) Network games - TicApp (runHost, runClient, host/port prompts), RemotePlayer
+      "Waiting for opponent to connect on port ...", "Connected! You are O. ...",
+      "Couldn't connect: ...", "Waiting for your opponent's move...", "Game over: ..."
+      Also: the player names "You", "Computer" and "Opponent" are text too.
+      RemotePlayer should override winMessage() like ComputerPlayer does,
+      otherwise the result reads "Opponent wins this time."
+
+ c) Web server messages - WebUI, TicAppWeb
+      "Open http://localhost:8080/ to play.", "Press Ctrl+C to stop the server.",
+      "Thanks for playing!", "Game over. Press Enter to stop the web server."
+
+ d) Web page - site.js and index.html (harder: the text is in JavaScript and HTML)
+      "Your turn: click a square", "Waiting for the other player...",
+      "Can't reach the game server. ...", "New game"
+      Think about it first: who should translate the page, the browser or the
+      Java server? (One idea: let /api/board also return the texts.)
+
+ e) Add a third language: copy messages.properties to messages_fr.properties
+    (or another code) and translate it. Run with -Dtictactoe.lang=fr.
+
+ f) Regional variants: Spain says "ordenador", Latin America "computadora".
+    Create messages_es_ES.properties with only the keys that differ.
+    Which file does ResourceBundle use for -Dtictactoe.lang=es-ES? And for es-MX?
+
+
+5. QUESTIONS FOR DISCUSSION
+---------------------------
+
+- Why is Q the quit key in every language, while yes/no letters change?
+  (Hint: what would "S" mean in Spanish if "salir" were the quit word?)
+- The board labels A-C and 1-3 are not translated. Should they be?
+- Why does Messages fall back to English, and not to the computer's language,
+  when a translation is missing? (See getNoFallbackControl in Messages.java.)
