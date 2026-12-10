@@ -11,6 +11,8 @@ import javax.imageio.ImageIO;
  * (no libraries needed). The classes, members and layout are written out by hand in main(),
  * so update them here when the code changes.
  *
+ * Spanish labels: add -Dlang=es (java -Dlang=es docs/UmlDiagram.java out.png).
+ *
  * Regenerate the diagram from the project folder:
  *
  *   java docs/UmlDiagram.java docs/tic-class-diagram.png
@@ -21,6 +23,13 @@ import javax.imageio.ImageIO;
  *   (creates preview-light.png and preview-dark.png)
  */
 public class UmlDiagram {
+
+    /** Labels in English, or in Spanish with -Dlang=es. Class and member names never change. */
+    static final boolean ES = "es".equals(System.getProperty("lang"));
+
+    static String t(String en, String es) {
+        return ES ? es : en;
+    }
 
     static final double SCALE = 2.0;
     static final Font TITLE = new Font("SansSerif", Font.BOLD, 20);
@@ -296,7 +305,7 @@ public class UmlDiagram {
             .f("-ui: GameUI", "-preferences: GamePreferences", "-gamesPlayed: int")
             .m("+start(): void", "-chooseOptions(): GameOptions", "+play(options: GameOptions): boolean",
                "+play(first: Player, second: Player): boolean");
-        Box messages = new Box("Messages", I18N).note("used by most classes")
+        Box messages = new Box("Messages", I18N).note(t("used by most classes", "usado por la mayoría de las clases"))
             .f("_-bundle: ResourceBundle")
             .m("_+get(key: String, args: Object...): String");
         Box prefs = new Box("GamePreferences", PREFS)
@@ -408,19 +417,19 @@ public class UmlDiagram {
             edge(Kind.REALIZE, impl.p('N', 0.5), pt(impl.cx(), topY), pt(gameUI.cx(), topY), gameUI.p('S', 0.5));
         }
         // launchers create their UI
-        edge(Kind.DEPEND, "«creates»", 0, 6, 4, console.p('N', 0.55), pt(console.x + console.w * 0.55, consoleUI.bottom()));
-        edge(Kind.DEPEND, "«creates»", 0, 6, 4, gui.p('N', 0.5), guiUI.p('S', 0.5));
-        edge(Kind.DEPEND, "«creates»", 0, 6, 4, web.p('N', 0.5), webUI.p('S', 0.5));
+        edge(Kind.DEPEND, t("«creates»", "«crea»"), 0, 6, 4, console.p('N', 0.55), pt(console.x + console.w * 0.55, consoleUI.bottom()));
+        edge(Kind.DEPEND, t("«creates»", "«crea»"), 0, 6, 4, gui.p('N', 0.5), guiUI.p('S', 0.5));
+        edge(Kind.DEPEND, t("«creates»", "«crea»"), 0, 6, 4, web.p('N', 0.5), webUI.p('S', 0.5));
         // launchers call TicApp.run
         double busY = ticApp.y + ticApp.h * 0.4;
         edge(Kind.DEPEND, console.p('S', 0.5), pt(console.cx(), busY), pt(ticApp.x, busY));
         edge(Kind.DEPEND, gui.p('S', 0.5), pt(gui.cx(), busY), pt(ticApp.x, busY));
-        edge(Kind.DEPEND, "«uses» run(...)", 1, -40, -6, web.p('S', 0.5), pt(web.cx(), busY), pt(ticApp.x, busY));
+        edge(Kind.DEPEND, t("«uses» run(...)", "«usa» run(...)"), 1, -40, -6, web.p('S', 0.5), pt(web.cx(), busY), pt(ticApp.x, busY));
         // TicApp creates the engine and the socket
         double engX = Math.max(ticApp.x + 30, engine.x + 40);
-        edge(Kind.DEPEND, "«creates»", 0, -58, 0, pt(engX, ticApp.y), pt(engX, engine.bottom()));
+        edge(Kind.DEPEND, t("«creates»", "«crea»"), 0, -58, 0, pt(engX, ticApp.y), pt(engX, engine.bottom()));
         double sockY = ticApp.y + ticApp.h * 0.3;
-        edge(Kind.DEPEND, "«creates»", 0, -28, -6, pt(ticApp.right(), sockY), pt(socket.x, sockY));
+        edge(Kind.DEPEND, t("«creates»", "«crea»"), 0, -28, -6, pt(ticApp.right(), sockY), pt(socket.x, sockY));
         // engine has preferences
         edge(Kind.ASSOC, "-preferences  1", 0, 8, 0, pt(prefs.cx(), engine.bottom()), prefs.p('N', 0.5));
         // engine has a GameUI
@@ -428,9 +437,9 @@ public class UmlDiagram {
         edge(Kind.ASSOC, "-ui  1", 0, -40, -6, pt(engine.x, uiY), pt(gameUI.right(), uiY));
         // engine uses players and creates a board
         double plY = Math.min(engine.y + engine.h * 0.2, player.bottom() - 15);
-        edge(Kind.DEPEND, "«uses»", 0, -20, -6, pt(engine.right(), plY), pt(player.x, plY));
+        edge(Kind.DEPEND, t("«uses»", "«usa»"), 0, -20, -6, pt(engine.right(), plY), pt(player.x, plY));
         double routeX = coreX - 45;
-        edge(Kind.DEPEND, "«creates»", 1, -62, -100, engine.p('E', 0.8), pt(routeX, engine.y + engine.h * 0.8),
+        edge(Kind.DEPEND, t("«creates»", "«crea»"), 1, -62, -100, engine.p('E', 0.8), pt(routeX, engine.y + engine.h * 0.8),
             pt(routeX, board.y + 30), pt(board.x, board.y + 30));
         // implements Player
         double pY = player.bottom() + 45;
@@ -477,7 +486,7 @@ public class UmlDiagram {
 
         g.setFont(TITLE);
         g.setColor(EDGE);
-        g.drawString("Tic-Tac-Toe — class diagram (com.tictactoe)", 40, 34);
+        g.drawString(t("Tic-Tac-Toe — class diagram (com.tictactoe)", "Tic-Tac-Toe — diagrama de clases (com.tictactoe)"), 40, 34);
 
         for (Pkg p : pkgs) p.draw(g);
         for (Edge e : EDGES) drawEdge(g, e);
@@ -505,17 +514,17 @@ public class UmlDiagram {
 
     static void legend(Graphics2D g, double x, double y) {
         String[][] rows = {
-            { "REALIZE", "implements (interface)" },
-            { "ASSOC", "has a (field)" },
-            { "AGGREGATE", "has a (shared, passed in)" },
-            { "DEPEND", "uses / creates" },
+            { "REALIZE", t("implements (interface)", "implementa (interfaz)") },
+            { "ASSOC", t("has a (field)", "tiene un (campo)") },
+            { "AGGREGATE", t("has a (shared, passed in)", "tiene un (compartido, recibido)") },
+            { "DEPEND", t("uses / creates", "usa / crea") },
         };
         double w = 290, h = 32 + rows.length * 24;
         g.setColor(new Color(0x546E7A));
         g.setStroke(new BasicStroke(1f));
         g.draw(new RoundRectangle2D.Double(x, y, w, h, 8, 8));
         g.setFont(PKG);
-        g.drawString("Legend", (float) (x + 12), (float) (y + 20));
+        g.drawString(t("Legend", "Leyenda"), (float) (x + 12), (float) (y + 20));
         double ry = y + 42;
         for (String[] r : rows) {
             Point2D.Double a = pt(x + 16, ry - 4), b = pt(x + 96, ry - 4);
@@ -526,6 +535,6 @@ public class UmlDiagram {
             ry += 24;
         }
         g.setFont(SMALL);
-        g.drawString("+ public   - private   ~ package   underlined = static", (float) x, (float) (y + h + 18));
+        g.drawString(t("+ public   - private   ~ package   underlined = static", "+ público   - privado   ~ paquete   subrayado = static"), (float) x, (float) (y + h + 18));
     }
 }

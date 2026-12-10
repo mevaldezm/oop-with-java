@@ -97,7 +97,7 @@ public class GameBoard {
         return true;
     }
 
-    /** The mark of the winner (Cross or Nought), or Mark.Empty if nobody has won yet. */
+    /** The winner's mark (Cross or Nought), or Mark.Empty if nobody has won yet. */
     public Mark getWinningMark() {
         List<GamePiece> line = getWinningLine();
         return line.isEmpty() ? Mark.Empty : line.get(0).getMark();

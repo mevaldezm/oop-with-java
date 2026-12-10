@@ -6,7 +6,7 @@ import com.tictactoe.ui.ConsoleUI;
 public class TicAppConsole {
 
     public static void main(String[] args) {
-        // Declared as ConsoleUI (not GameUI) because showBanner() is a console-only extra
+        // Declared as ConsoleUI (not GameUI): showBanner() is a console-only extra
         try (ConsoleUI ui = new ConsoleUI()) {
             ui.showBanner();
             TicApp.run(ui, args, true); // no flags: show the text menu

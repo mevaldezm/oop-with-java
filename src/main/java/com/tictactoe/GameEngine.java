@@ -69,12 +69,14 @@ public class GameEngine {
     }
 
     /**
-     * "Play as X and go first, like last time?" or "... let the computer go first ...".
+     * "Play as X and go first, like last time?" or
+     * "... let the computer go first ...".
      * Two whole sentences rather than one sentence glued from pieces: word order
      * differs between languages, so each translation needs the full sentence.
      */
     private static String sameAsLastTime(GameOptions options) {
-        String key = options.userStarts() ? "prefs.sameGoFirst" : "prefs.sameComputerFirst";
+        String key = options.userStarts() ? "prefs.sameGoFirst"
+                                          : "prefs.sameComputerFirst";
         return Messages.get(key, options.userMark());
     }
 
@@ -82,7 +84,8 @@ public class GameEngine {
         Mark userMark = options.userMark();
         Mark compMark = (userMark == Mark.Nought) ? Mark.Cross : Mark.Nought;
 
-        Player user = new UserPlayer("You", userMark, ui::promptCell, ui::showMessage);
+        Player user = new UserPlayer("You", userMark,
+                                     ui::promptCell, ui::showMessage);
         Player computer = new ComputerPlayer("Computer", compMark);
 
         return options.userStarts() ? play(user, computer) : play(computer, user);

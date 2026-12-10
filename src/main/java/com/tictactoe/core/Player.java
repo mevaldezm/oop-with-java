@@ -11,7 +11,8 @@ public interface Player {
     GamePiece nextMove(GameBoard board);
 
     default void onOpponentMove(GamePiece move) {
-        // Optional hook for players that need to be notified of opponent moves (e.g. RemotePlayer)
+        // Optional hook for players that need to know the opponent's moves
+        // (e.g. RemotePlayer)
     }
 
     /**

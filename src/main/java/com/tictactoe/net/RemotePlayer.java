@@ -17,7 +17,8 @@ public class RemotePlayer implements Player {
         this(name, mark, transport, null);
     }
 
-    public RemotePlayer(String name, Mark mark, GameTransport transport, Consumer<String> statusReporter) {
+    public RemotePlayer(String name, Mark mark, GameTransport transport,
+                        Consumer<String> statusReporter) {
         this.name = name;
         this.mark = mark;
         this.transport = transport;
@@ -37,11 +38,13 @@ public class RemotePlayer implements Player {
     @Override
     public GamePiece nextMove(GameBoard board) {
         if (statusReporter != null) {
-            statusReporter.accept("Waiting for your " + name.toLowerCase() + "'s move...");
+            statusReporter.accept("Waiting for your " + name.toLowerCase()
+                                  + "'s move...");
         }
         GamePiece move = transport.receiveMove(board, mark);
         if (move == null && statusReporter != null) {
-            statusReporter.accept("Game over: your " + name.toLowerCase() + " left, timed out or sent an invalid move.");
+            statusReporter.accept("Game over: your " + name.toLowerCase()
+                                  + " left, timed out or sent an invalid move.");
         }
         return move;
     }

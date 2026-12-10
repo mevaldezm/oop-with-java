@@ -11,7 +11,8 @@ public class UserPlayer implements Player {
     private final Supplier<String> moveSupplier;
     private final Consumer<String> errorReporter;
 
-    public UserPlayer(String name, Mark mark, Supplier<String> moveSupplier, Consumer<String> errorReporter) {
+    public UserPlayer(String name, Mark mark, Supplier<String> moveSupplier,
+                      Consumer<String> errorReporter) {
         this.name = name;
         this.mark = mark;
         this.moveSupplier = moveSupplier;
@@ -43,8 +44,10 @@ public class UserPlayer implements Player {
                 return new GamePiece(board.getRow(cell), board.getCol(cell), mark);
             }
             if (errorReporter != null) {
-                boolean onBoard = board.getRow(cell) >= 0 && board.getCol(cell) >= 0;
-                errorReporter.accept(Messages.get(onBoard ? "move.taken" : "move.offBoard", cell));
+                boolean onBoard = board.getRow(cell) >= 0
+                               && board.getCol(cell) >= 0;
+                String key = onBoard ? "move.taken" : "move.offBoard";
+                errorReporter.accept(Messages.get(key, cell));
             }
         }
     }
