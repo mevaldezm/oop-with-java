@@ -13,7 +13,7 @@ public abstract class Person {
     private String notes;
     private boolean active;
 
-    public Person(String firstName, String lastName, String email, String phoneNumber) {
+    protected Person(String firstName, String lastName, String email, String phoneNumber) {
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
@@ -83,6 +83,7 @@ public abstract class Person {
     public void setCountry(String country) {
         this.country = country;
     }
+
     public String getZipCode() {
         return zipCode;
     }
@@ -98,9 +99,11 @@ public abstract class Person {
     public void setActive(boolean active) {
         this.active = active;
     }
+
     public String getNotes() {
         return notes;
     }
+
     public void setNotes(String notes) {
         this.notes = notes;
     }
