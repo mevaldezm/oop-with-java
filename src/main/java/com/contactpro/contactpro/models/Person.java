@@ -20,7 +20,7 @@ public abstract class Person {
         this.phoneNumber = phoneNumber;
     }
 
-    public String firstName() {
+    public String getFirstName() {
         return firstName;
     }
 
@@ -28,7 +28,7 @@ public abstract class Person {
         this.firstName = firstName;
     }
 
-    public String lastName() {
+    public String getLastName() {
         return lastName;
     }
 
@@ -36,7 +36,7 @@ public abstract class Person {
         this.lastName = lastName;
     }
 
-    public String email() {
+    public String getEmail() {
         return email;
     }
 
@@ -44,7 +44,7 @@ public abstract class Person {
         this.email = email;
     }
 
-    public String phoneNumber() {
+    public String getPhoneNumber() {
         return phoneNumber;
     }
 
@@ -52,7 +52,7 @@ public abstract class Person {
         this.phoneNumber = phoneNumber;
     }
 
-    public String address() {
+    public String getAddress() {
         return address;
     }
 
@@ -60,7 +60,7 @@ public abstract class Person {
         this.address = address;
     }
 
-    public String city() {
+    public String getCity() {
         return city;
     }
 
@@ -68,7 +68,7 @@ public abstract class Person {
         this.city = city;
     }
 
-    public String state() {
+    public String getState() {
         return state;
     }
 
@@ -76,14 +76,14 @@ public abstract class Person {
         this.state = state;
     }
 
-    public String country() {
+    public String getCountry() {
         return country;
     }
 
     public void setCountry(String country) {
         this.country = country;
     }
-    public String zipCode() {
+    public String getZipCode() {
         return zipCode;
     }
 
@@ -98,7 +98,7 @@ public abstract class Person {
     public void setActive(boolean active) {
         this.active = active;
     }
-    public String notes() {
+    public String getNotes() {
         return notes;
     }
     public void setNotes(String notes) {
