@@ -1,20 +1,11 @@
 package com.contactpro.contactpro.models;
-enum ContactType{
-    HOME,
-    WORK
-}
-enum ContactCategory{
-    CUSTOMER,
-    SUPPLIER,
-    CONTACT
-}
 
 public class Contact extends Person {
 
     private ContactType contactType;
     private ContactCategory contactCategory;
     private String jobTitle;
-    private String CompanyName;
+    private String companyName;
 
     public Contact(String firstName, String lastName, String email, String phoneNumber) {
         super(firstName, lastName, email, phoneNumber);
@@ -45,10 +36,10 @@ public class Contact extends Person {
     }
 
     public String getCompanyName() {
-        return CompanyName;
+        return companyName;
     }
 
     public void setCompanyName(String companyName) {
-        CompanyName = companyName;
+        this.companyName = companyName;
     }
 }
