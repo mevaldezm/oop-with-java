@@ -1,9 +1,12 @@
-
 package com.contactpro.contactpro.services;
+
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class SequenceGenerator {
 
     private static final SequenceGenerator instance;
+
+    private final AtomicInteger counter = new AtomicInteger(0);
 
     private SequenceGenerator(){}
 
@@ -19,5 +22,10 @@ public class SequenceGenerator {
 
     public static SequenceGenerator getInstance() {
         return instance;
+    }
+
+    /** Returns the next id in the sequence (1, 2, 3, ...). Thread-safe. */
+    public int nextId() {
+        return counter.incrementAndGet();
     }
 }

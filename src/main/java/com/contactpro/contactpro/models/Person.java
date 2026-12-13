@@ -1,9 +1,11 @@
 package com.contactpro.contactpro.models;
 
+import com.contactpro.contactpro.services.SequenceGenerator;
+
 import java.util.Date;
 
 public abstract class Person {
-    private int id;
+    private final int id;
     private String firstName;
     private String lastName;
     private String email;
@@ -21,6 +23,7 @@ public abstract class Person {
     private boolean active;
 
     protected Person(String firstName, String lastName, String email, String phoneNumber) {
+        this.id = SequenceGenerator.getInstance().nextId();
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
@@ -130,10 +133,6 @@ public abstract class Person {
 
     public int getId() {
         return id;
-    }
-
-    public void setId(int id) {
-        this.id = id;
     }
 
     public String getCreatedBy() {
