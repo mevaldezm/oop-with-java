@@ -10,7 +10,7 @@ typedef struct Contact {
   struct Contact *next;
 } Contact;
 
-static Contact *head = nullptr; //First contact of the list; NULL when the list is empty
+static Contact *head = NULL; //First contact of the list; NULL when the list is empty
 
 //Tells whether the contact matches the first name, last name or phone searched for
 static int contact_matches(const Contact *contact, const char *query) {
@@ -25,7 +25,7 @@ static void print_record(const Contact *contact) {
 //Return the contact at a position, or NULL if there is none
 static Contact *contact_at(const int index) {
   if (index < 0) {
-    return nullptr;
+    return NULL;
   }
   Contact *contact = head;
   for (int i = 0; i < index && contact != NULL; i++) {
@@ -77,10 +77,10 @@ static void add_contact(const char *first_name, const char *last_name,
     printf("Error: Out of memory\n");
     return;
   }
-  strcpy_s(contact->first_name, sizeof(contact->first_name), first_name);
-  strcpy_s(contact->last_name, sizeof(contact->last_name), last_name);
-  strcpy_s(contact->phone, sizeof(contact->phone), phone);
-  contact->next = nullptr;
+  strcpy(contact->first_name, first_name);
+  strcpy(contact->last_name, last_name);
+  strcpy(contact->phone, phone);
+  contact->next = NULL;
   if (head == NULL) {
     head = contact;
     return;
@@ -116,9 +116,9 @@ static void update_contact(const int index, const char *first_name,
     printf("Error: Phone number %s already exists\n", phone);
     return;
   }
-  strcpy_s(contact->first_name, sizeof(contact->first_name), first_name);
-  strcpy_s(contact->last_name, sizeof(contact->last_name), last_name);
-  strcpy_s(contact->phone, sizeof(contact->phone), phone);
+  strcpy(contact->first_name, first_name);
+  strcpy(contact->last_name, last_name);
+  strcpy(contact->phone, phone);
 }
 //Delete contacts: unlink the node and free its memory
 static void remove_contact(const int index) {
@@ -152,8 +152,8 @@ static void print_all_contacts() {
 }
 //Save contacts
 static void save_contacts() {
-  FILE *file;
-  if (fopen_s(&file, "contacts.txt", "w") != 0) {
+  FILE *file = fopen("contacts.txt", "w");
+  if (file == NULL) {
     printf("Error opening file for writing\n");
     return;
   }
@@ -187,7 +187,7 @@ static void search_contact_range(const char *query, Contact *list) {
       return;
     }
     *copy = *c;
-    copy->next = nullptr;
+    copy->next = NULL;
     last->next = copy;
     last = copy;
   }
@@ -211,17 +211,14 @@ static void free_contacts() {
 }
 //Load the contacts from the file
 static void load_contacts() {
-  FILE *file;
-  if (0 != fopen_s(&file, "contacts.txt", "r")) {
+  FILE *file = fopen("contacts.txt", "r");
+  if (file == NULL) {
     printf("Error opening file for reading\n");
     return;
   }
   free_contacts();
   char first_name[25]; char last_name[25]; char phone[15];
-  while (fscanf_s(file, "%24s %24s %14s",
-                  first_name, (unsigned)sizeof(first_name),
-                  last_name, (unsigned)sizeof(last_name),
-                  phone, (unsigned)sizeof(phone)) == 3) {
+  while (fscanf(file, "%24s %24s %14s", first_name, last_name, phone) == 3) {
     add_contact(first_name, last_name, phone);
   }
   fclose(file);
@@ -233,43 +230,43 @@ static void manage_contacts() {
     printf("Actions: add, update, remove, search, find, phone,\n");
     printf("         print, save, load, exit\n");
     printf("Enter action: ");
-    scanf_s("%s", action, (unsigned)sizeof(action));
+    scanf("%49s", action);
     if (strcmp(action, "add") == 0) {
       char first_name[25]; char last_name[25]; char phone[15];
       printf("Enter first name: ");
-      scanf_s("%s", first_name, (unsigned)sizeof(first_name));
+      scanf("%24s", first_name);
       printf("Enter last name: ");
-      scanf_s("%s", last_name, (unsigned)sizeof(last_name));
+      scanf("%24s", last_name);
       printf("Enter phone: ");
-      scanf_s("%s", phone, (unsigned)sizeof(phone));
+      scanf("%14s", phone);
 
       add_contact(first_name, last_name, phone);
     } else if (strcmp(action, "update") == 0) {
       int index; char first_name[25]; char last_name[25]; char phone[15];
-      printf("Enter index: "); scanf_s("%d", &index);
+      printf("Enter index: "); scanf("%d", &index);
       if (contact_at(index) == NULL) {
         printf("Error: Index out of bounds\n");
         continue;
       }
       printf("Enter first name: ");
-      scanf_s("%s", first_name, (unsigned)sizeof(first_name));
+      scanf("%24s", first_name);
       printf("Enter last name: ");
-      scanf_s("%s", last_name, (unsigned)sizeof(last_name));
+      scanf("%24s", last_name);
       printf("Enter phone: ");
-      scanf_s("%s", phone, (unsigned)sizeof(phone));
+      scanf("%14s", phone);
       update_contact(index, first_name, last_name, phone);
     } else if (strcmp(action, "remove") == 0) {
-      int index; printf("Enter index: "); scanf_s("%d", &index);
+      int index; printf("Enter index: "); scanf("%d", &index);
       remove_contact(index);
     } else if (strcmp(action, "search") == 0) {
       char query[25];
       printf("Enter phone, first or last name: ");
-      scanf_s("%s", query, (unsigned)sizeof(query));
+      scanf("%24s", query);
       print_contact_range(query);
     } else if (strcmp(action, "find") == 0) {
       char query[25];
       printf("Enter phone, first or last name: ");
-      scanf_s("%s", query, (unsigned)sizeof(query));
+      scanf("%24s", query);
       int index = search_contact(query);
       if (index < 0) {
         printf("Contact not found\n");
@@ -280,7 +277,7 @@ static void manage_contacts() {
     } else if (strcmp(action, "phone") == 0) {
       char phone[15];
       printf("Enter phone: ");
-      scanf_s("%s", phone, (unsigned)sizeof(phone));
+      scanf("%14s", phone);
       const int index = search_contact_by_phone(phone);
       if (index < 0) {
         printf("Contact not found\n");

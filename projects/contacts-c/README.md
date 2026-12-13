@@ -17,14 +17,19 @@ list at the end.
 
 ## Build and run
 
-The programs use Microsoft's safe functions (`strcpy_s`, `fopen_s`, `scanf_s`, `fscanf_s`), so they
-build on Windows with either of these compilers. From the folder of the version:
+The programs are standard C11, so they build on Linux, macOS and Windows. The widths in the input
+formats (`%24s` for a 25-character array) keep `scanf` and `fscanf` from writing past the arrays, and
+each value's length is checked before `strcpy` copies it. From the folder of the version:
 
 ```
-gcc -std=c23 -Wall -Wextra -o contact.exe contact.c     (MinGW, for example the one bundled with CLion)
-cl /W4 /std:clatest contact.c                            (Visual Studio: Developer Command Prompt)
+gcc -Wall -Wextra -o contact contact.c                     (Linux, macOS; MinGW on Windows)
+./contact
+cl /W4 /D_CRT_SECURE_NO_WARNINGS contact.c                (Visual Studio: Developer Command Prompt)
 contact.exe
 ```
+
+Without `/D_CRT_SECURE_NO_WARNINGS`, Visual Studio warns that `strcpy`, `fopen` and `scanf` are
+"unsafe" and suggests its own `_s` versions; those exist only in Microsoft's library.
 
 ## Using it
 
