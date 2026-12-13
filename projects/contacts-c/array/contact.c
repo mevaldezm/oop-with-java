@@ -84,6 +84,11 @@ static void update_contact(const int index, const char *first_name,
     printf("Error: Phone number is too long\n");
     return;
   }
+  const int owner = search_contact_by_phone(phone);
+  if (owner >= 0 && owner != index) {
+    printf("Error: Phone number %s already exists\n", phone);
+    return;
+  }
   strcpy_s(contacts[index].first_name, sizeof(contacts[index].first_name), first_name);
   strcpy_s(contacts[index].last_name, sizeof(contacts[index].last_name), last_name);
   strcpy_s(contacts[index].phone, sizeof(contacts[index].phone), phone);
@@ -147,7 +152,7 @@ static int search_contact(const char *query) {
 //The array starts with MIN_RANGE places and doubles when it fills up.
 //The caller must release it with free().
 static Contact *search_contact_range(const char *query, int *count) {
-  int capacity = MIN_RANGE;
+  int capacity = MIN_RANGE > 0 ? MIN_RANGE : 1;
   Contact *query_set = malloc(capacity * sizeof(Contact));
   *count = 0;
   if (query_set == NULL) {

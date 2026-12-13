@@ -111,6 +111,11 @@ static void update_contact(const int index, const char *first_name,
     printf("Error: Phone number is too long\n");
     return;
   }
+  const int owner = search_contact_by_phone(phone);
+  if (owner >= 0 && owner != index) {
+    printf("Error: Phone number %s already exists\n", phone);
+    return;
+  }
   strcpy_s(contact->first_name, sizeof(contact->first_name), first_name);
   strcpy_s(contact->last_name, sizeof(contact->last_name), last_name);
   strcpy_s(contact->phone, sizeof(contact->phone), phone);
