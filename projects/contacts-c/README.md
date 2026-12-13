@@ -8,9 +8,12 @@ functions and the same `contacts.txt` file**:
 | `array/` | A fixed array `contacts[MAX_CONTACTS]` and `num_elems`, the next free position (the program in the book) | 1000 contacts |
 | `linked-list/` | A linked list: each contact is a node created with `malloc` and joined to the next one with `next` | None: it grows as needed |
 
-Compare the two `contact.c` files: the functions have the same names and parameters; only the way the
-contacts are stored and walked through changes. In the linked list, each removed node is also released
-with `free`, and `free_contacts()` releases the whole list at the end.
+Compare the two `contact.c` files: the functions have the same names and do the same work; only the way
+the contacts are stored and walked through changes. `search_contact_range` shows the difference best: the
+array version returns a new array that grows with `realloc`, while the list version adds copies of the
+matches after a header node that the caller passes in (if `list.next` stays `NULL`, nothing matched). In
+the linked list, each removed node is also released with `free`, and `free_contacts()` releases the whole
+list at the end.
 
 ## Build and run
 
@@ -18,8 +21,8 @@ The programs use Microsoft's safe functions (`strcpy_s`, `fopen_s`, `scanf_s`, `
 build on Windows with either of these compilers. From the folder of the version:
 
 ```
-gcc -std=c11 -Wall -Wextra -o contact.exe contact.c     (MinGW, for example the one bundled with CLion)
-cl /W4 contact.c                                         (Visual Studio: Developer Command Prompt)
+gcc -std=c23 -Wall -Wextra -o contact.exe contact.c     (MinGW, for example the one bundled with CLion)
+cl /W4 /std:clatest contact.c                            (Visual Studio: Developer Command Prompt)
 contact.exe
 ```
 
@@ -30,17 +33,19 @@ inside each value) and saves it on `exit`. The menu's actions:
 
 | Action | What it does |
 |---|---|
-| `add` | Adds a contact (array: at the next free position; list: at the end) |
+| `add` | Adds a contact (array: at the next free position; list: at the end); a repeated phone is rejected |
 | `update` | Changes the contact at a position (0 is the first) |
 | `remove` | Removes the contact at a position |
-| `search` | Shows the contacts with that first or last name |
+| `search` | Shows every contact with that phone, first or last name |
+| `find` | Shows the position of the first contact with that phone, first or last name |
+| `phone` | Shows the position of the contact with that phone |
 | `print` | Shows all contacts |
 | `save` / `load` | Saves or reloads `contacts.txt` |
 | `exit` | Saves and quits |
 
 ## Suggested exercises
 
-1. Add 11 contacts in each version. What happens in `array/`? And in `linked-list/`?
+1. In `array/`, set `MAX_CONTACTS` to 10 and add 11 contacts. What happens? And in `linked-list/`?
 2. In `linked-list/`, `add_contact` walks the whole list to reach its end. Add a `tail` pointer to the
    last node so adding does not have to walk it.
 3. Make `search` find names regardless of upper and lower case.
