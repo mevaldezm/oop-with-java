@@ -16,6 +16,7 @@ oop-with-java/
         contacts-c/    the Chapter 1 contact program in C: array/ and linked-list/
         bookstore/     the BookStore contact app in Java, one folder per stage
         tictactoe/     the Chapter 6 capstone project (added with its own history)
+        contactpro/    a contact manager built in MVC layers, console and Swing (added with its own history)
     docs/              how to create, build and run Java projects with Maven
 ```
 
