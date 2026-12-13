@@ -61,3 +61,13 @@ inside each value) and saves it on `exit`. The menu's actions:
    `fgets(buffer, size, stdin)`, removes the `'\n'` at its end, and reports an error when there is
    no `'\n'` because the line did not fit (then skip the rest of the line with `getchar` until
    `'\n'`). Use it for every value the menu reads.
+6. Watch the array in `search_contact_range` grow. In `array/`, add a line right after
+   `capacity *= 2;`:
+
+   ```c
+   printf("(growing the result array to %d places)\n", capacity);
+   ```
+
+   Add nine contacts with the same last name and `search` for it. With `MIN_RANGE` 4, the message
+   should appear twice (8 places, then 16). How many times would it appear with `MIN_RANGE` 1? Why is
+   doubling better than adding one place each time?
