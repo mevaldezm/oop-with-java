@@ -6,6 +6,7 @@ import com.contactpro.services.ContactService;
 import com.contactpro.views.ContactView;
 import com.contactpro.views.MenuOption;
 
+import java.io.UncheckedIOException;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -18,6 +19,9 @@ import java.util.Optional;
  *   - it asks the view what the user wants   (view.prompt...)
  *   - it asks the service to do the work     (service.create, update, ...)
  *   - it tells the view what to show         (view.show...)
+ *
+ * An UncheckedIOException means the storage could not be written (e.g. the
+ * contacts file is open in another program); it is shown as an error.
  *
  * Both collaborators are passed in through the constructor ("dependency
  * injection"), so any ContactView and any ContactService can be used,
@@ -73,7 +77,7 @@ public class ContactController {
         try {
             ContactDto created = service.create(input);
             view.showMessage("Contact " + created.id() + " added.");
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | UncheckedIOException e) {
             view.showError(e.getMessage());
         }
     }
@@ -90,7 +94,7 @@ public class ContactController {
         try {
             ContactDto updated = service.update(current.get().id(), changes);
             view.showMessage("Contact " + updated.id() + " updated.");
-        } catch (IllegalArgumentException | ContactNotFoundException e) {
+        } catch (IllegalArgumentException | ContactNotFoundException | UncheckedIOException e) {
             view.showError(e.getMessage());
         }
     }
@@ -103,7 +107,7 @@ public class ContactController {
         try {
             service.delete(contact.get().id());
             view.showMessage("Contact " + contact.get().id() + " deleted.");
-        } catch (ContactNotFoundException e) {
+        } catch (ContactNotFoundException | UncheckedIOException e) {
             view.showError(e.getMessage());
         }
     }

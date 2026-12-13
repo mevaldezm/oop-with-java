@@ -26,6 +26,12 @@ mvn -q compile exec:java "-Dexec.args=--gui"
 Both front ends use exactly the same controller, service and repository; only
 the view is different.
 
+Contacts are saved in **`contacts.tsv`** in the folder you run it from, so they
+are still there next time. Add `--memory` to keep them in memory only (nothing
+is saved), for example to try things out: `"-Dexec.args=--memory"`, or
+`"-Dexec.args=--gui --memory"` for the window. `contacts.tsv` is listed in
+`.gitignore`, so your contacts never end up in Git.
+
 No Maven installed? Use the wrapper instead: `./mvnw` (or `mvnw.cmd` on
 Windows) in place of `mvn`. You can also run `ContactProApplication` from your IDE.
 
@@ -51,6 +57,7 @@ mvn test
                                   │      │                             │
                                   │      ▼                             │
                                   │  ContactRepository   (storage)     │
+                                  │  FileContactRepository             │
                                   │  InMemoryContactRepository         │
                                   │      │                             │
                                   │      ▼                             │
@@ -65,7 +72,7 @@ view or *which* storage it is using.
 | Layer | Package | Classes | Its one job |
 |---|---|---|---|
 | Model: data | `models` | `Person`, `Contact`, `ContactType`, `ContactCategory`, `ContactDto` | Describe what a contact *is* |
-| Model: storage | `repositories` | `Repository<T, ID>`, `ContactRepository`, `InMemoryContactRepository` | Keep contacts and find them again |
+| Model: storage | `repositories` | `Repository<T, ID>`, `ContactRepository`, `InMemoryContactRepository`, `FileContactRepository` | Keep contacts and find them again |
 | Model: rules | `services` | `ContactService`, `ContactMapper`, `ContactNotFoundException` | Decide what is allowed (validation, not-found errors) |
 | Controller | `controllers` | `ContactController` | Decide *what happens next* |
 | View | `views` | `ContactView`, `ConsoleContactView`, `SwingContactView` (+ `ContactFormPanel`, `ContactTableModel`), `MenuOption` | Talk to the user: ask and show |
@@ -98,8 +105,29 @@ called once, so an id can never change afterwards.
 - **`ContactRepository`** is that interface for contacts. Contact-only queries
   (for example `findByEmail`) would be added here.
 - **`InMemoryContactRepository`** is one implementation: contacts live in a
-  `Map` while the program runs, and ids come from a counter it owns. A database
-  version would implement the same interface and let the database pick ids.
+  `Map` while the program runs, and ids come from a counter it owns. A contact
+  that already has an id (read from a file, say) pushes the counter past it, so a
+  new contact never gets an id that is taken.
+- **`FileContactRepository`** is the other: it saves the contacts in a text file
+  so they survive a restart. It does not repeat the `Map` code: it *has an*
+  `InMemoryContactRepository` and passes the work to it (**composition**), then
+  writes the whole file again after every `save` and `deleteById`. Reads never
+  touch the disk. The file is read once, when the repository is created.
+
+  The file is UTF-8 text: a header line with the column names, then one contact
+  per line with its fields separated by tabs (open it in a text editor or a
+  spreadsheet). A tab, a line break or a backslash inside a field is written as
+  `\t`, `\n`, `\r` or `\\`, so a note with several lines still takes one line.
+  An empty field means "no value"; dates are stored as milliseconds since 1970.
+
+  Two details keep your contacts safe. The new content goes to `contacts.tsv.tmp`
+  first and then *replaces* the old file in one step, so a crash halfway leaves
+  the old file complete. And a file that cannot be read (a wrong header, a line
+  with missing fields, an unknown category) stops the program with a message
+  naming the line, instead of being overwritten by the next save.
+
+  A database version would implement the same interface and let the database
+  pick ids.
 
 ### Model: business rules (`services`)
 
@@ -168,15 +196,18 @@ answers `LIST` by itself. The controller is unchanged.
 `main` is the **only** place that names concrete classes:
 
 ```java
-ContactRepository repository = new InMemoryContactRepository();
+ContactRepository repository = memory ? new InMemoryContactRepository()
+                                       : new FileContactRepository(CONTACTS_FILE);
 ContactService service = new ContactService(repository);
 ContactView view = gui ? new SwingContactView() : createConsoleView();
 ContactController controller = new ContactController(service, view);
 controller.start();
 ```
 
-The `view` variable is declared as the interface `ContactView`, so the line
-after it does not care which front end was picked.
+The `repository` and `view` variables are declared as interfaces
+(`ContactRepository`, `ContactView`), so the lines after them do not care which
+storage or which front end was picked. Saving to a file instead of memory
+changed this line and nothing in the service, the controller or the views.
 
 Each object receives what it needs through its constructor instead of creating
 it itself. This is called **dependency injection**, and it is what makes the
@@ -191,6 +222,7 @@ layers swappable and testable.
 3. The controller calls `service.create(dto)`. The service validates the data,
    turns the DTO into a new `Contact` and calls `repository.save(contact)`.
 4. The repository sees the contact is new, assigns the next id and stores it.
+   `FileContactRepository` then writes `contacts.tsv` again.
 5. The service returns a `ContactDto` with the new id. The controller calls
    `view.showMessage("Contact 1 added.")`.
 
@@ -210,13 +242,18 @@ place (the service), whatever the UI is.
 | Immutability | `ContactDto` is a `record`; `Contact` ids cannot change once assigned |
 | Dependency injection | Constructors of `ContactService`, `ContactController`, `ConsoleContactView` |
 | Inheritance from a library | `ContactFormPanel extends JPanel`, `ContactTableModel extends AbstractTableModel` |
-| Exceptions | `ContactNotFoundException` and `IllegalArgumentException` turned into messages by the controller |
+| Composition | `FileContactRepository` has an `InMemoryContactRepository` and passes work to it instead of extending it |
+| Exceptions | `ContactNotFoundException` and `IllegalArgumentException` turned into messages by the controller; `UncheckedIOException` when the file cannot be written |
 
 ## Tests
 
 Each layer is tested on its own (`src/test/java`):
 
 - `InMemoryContactRepositoryTests`: storage and id assignment.
+- `FileContactRepositoryTests`: contacts survive a reopen (every field), ids
+  continue, special characters survive, and damaged files are reported, not
+  overwritten. Each test uses a temporary folder (`@TempDir`), never your
+  `contacts.tsv`.
 - `ContactServiceTests`: validation and create/update/delete rules.
 - `ContactControllerTests`: the controller with **`ScriptedContactView`**, a fake
   view that answers from a prepared list and records what it was asked to show.
@@ -229,12 +266,13 @@ Each layer is tested on its own (`src/test/java`):
 
 ## Ideas for exercises
 
-1. Add `findByEmail` to `ContactRepository`, implement it in
-   `InMemoryContactRepository`, and make `ContactService` reject duplicate emails.
+1. Add `findByEmail` to `ContactRepository`, implement it in both repositories
+   (`FileContactRepository` can ask its `InMemoryContactRepository`), and make
+   `ContactService` reject duplicate emails.
 2. Add a "search by name" menu option: a new `MenuOption`, a controller method,
    and a service method. Which classes do *not* need to change?
-3. Write a `FileContactRepository` that saves contacts to a file, and switch to
-   it by changing one line in `ContactProApplication`.
+3. Add a `--file=name` option so ContactPro can open another contacts file
+   (work and personal, say). Which class is the only one that changes?
 4. Add a "Search" box to the Swing window. Does `ContactView` need a new
    method, or can it reuse an existing one?
 5. Bring back `Customer extends Person` with its own repository and service.

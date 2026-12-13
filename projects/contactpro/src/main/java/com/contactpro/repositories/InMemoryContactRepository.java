@@ -25,6 +25,10 @@ public class InMemoryContactRepository implements ContactRepository {
         Objects.requireNonNull(contact, "contact must not be null");
         if (contact.isNew()) {
             contact.assignId(sequence.incrementAndGet());
+        } else {
+            // A contact that already has an id (e.g. read from a file) keeps the
+            // counter ahead of it, so a new contact never gets the same id.
+            sequence.accumulateAndGet(contact.getId(), Math::max);
         }
         store.put(contact.getId(), contact);
         return contact;

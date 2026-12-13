@@ -109,6 +109,17 @@ class InMemoryContactRepositoryTests {
     }
 
     @Test
+    void savingAContactThatHasAnIdKeepsNewIdsAheadOfIt() {
+        Contact loaded = newContact("Ana");
+        loaded.assignId(7);                       // e.g. read back from a file
+        repository.save(loaded);
+
+        Contact luis = repository.save(newContact("Luis"));
+
+        assertEquals(8, luis.getId());
+    }
+
+    @Test
     void saveNullIsRejected() {
         assertThrows(NullPointerException.class, () -> repository.save(null));
     }

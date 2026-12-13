@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### ContactPro data (personal contacts; never commit) ###
+contacts.tsv
+contacts.tsv.tmp

@@ -1,12 +1,17 @@
 package com.contactpro.controllers;
 
 import com.contactpro.models.ContactDto;
+import com.contactpro.repositories.FileContactRepository;
 import com.contactpro.repositories.InMemoryContactRepository;
 import com.contactpro.services.ContactService;
 import com.contactpro.views.MenuOption;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -65,6 +70,20 @@ class ContactControllerTests {
 
         assertEquals(List.of("lastName is required"), view.errors);
         assertTrue(service.findAll().isEmpty());
+    }
+
+    @Test
+    void aFileThatCannotBeWrittenShowsAnErrorInsteadOfStopping(@TempDir Path folder) throws IOException {
+        Path notAFolder = Files.createFile(folder.resolve("blocker"));
+        ContactController withFile = new ContactController(
+                new ContactService(new FileContactRepository(notAFolder.resolve("contacts.tsv"))), view);
+        view.newContacts.add(dto("Ana", "Perez", "ana@example.com"));
+
+        withFile.addContact();
+
+        assertEquals(1, view.errors.size());
+        assertTrue(view.errors.get(0).startsWith("Cannot write "), view.errors.get(0));
+        assertTrue(view.messages.isEmpty());
     }
 
     @Test
