@@ -131,6 +131,13 @@ It never prints, never reads the keyboard and never stores anything itself.
 - **`SwingContactView`** implements it for a desktop window: a table of
   contacts, buttons for each action and a form dialog. It is helped by
   `ContactFormPanel` (the form) and `ContactTableModel` (feeds the table).
+  Before building the window it switches Swing to the operating system's
+  **native look and feel**
+  (`UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())`), so
+  it looks like a normal Windows, macOS or Linux app instead of Swing's default
+  "Metal" style. If that fails, Swing keeps its default look.
+  The window icon (a person on a blue square, instead of Java's coffee cup) is
+  drawn in code with Java 2D by `ContactIcon`, so no image file is needed.
 - **`MenuOption`** lists the menu actions without saying how they are shown
   (numbers in the console, buttons in the window).
 

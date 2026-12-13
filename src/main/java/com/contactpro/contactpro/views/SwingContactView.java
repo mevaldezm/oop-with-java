@@ -70,6 +70,7 @@ public class SwingContactView implements ContactView {
         useNativeLookAndFeel();
 
         frame = new JFrame("ContactPro");
+        frame.setIconImages(ContactIcon.images()); // replaces the default Java coffee cup
         // Closing the window is the same as clicking Quit, so the controller ends normally
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
