@@ -1,7 +1,5 @@
 package com.contactpro.contactpro.models;
 
-import com.contactpro.contactpro.services.SequenceGenerator;
-
 import java.util.Date;
 
 public abstract class Person {
@@ -22,8 +20,8 @@ public abstract class Person {
     private String updatedBy;
     private boolean active;
 
-    protected Person(String firstName, String lastName, String email, String phoneNumber) {
-        this.id = SequenceGenerator.getInstance().nextId();
+    protected Person(int id, String firstName, String lastName, String email, String phoneNumber) {
+        this.id = id;
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;

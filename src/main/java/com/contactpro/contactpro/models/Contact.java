@@ -1,5 +1,7 @@
 package com.contactpro.contactpro.models;
 
+import com.contactpro.contactpro.services.ContactSequenceGenerator;
+
 public class Contact extends Person {
 
     private ContactType contactType;
@@ -8,7 +10,7 @@ public class Contact extends Person {
     private String companyName;
 
     public Contact(String firstName, String lastName, String email, String phoneNumber) {
-        super(firstName, lastName, email, phoneNumber);
+        super(ContactSequenceGenerator.getInstance().nextId(), firstName, lastName, email, phoneNumber);
     }
 
     public ContactType getContactType() {
