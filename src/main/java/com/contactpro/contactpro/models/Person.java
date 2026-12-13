@@ -1,6 +1,9 @@
 package com.contactpro.contactpro.models;
 
+import java.util.Date;
+
 public abstract class Person {
+    private int id;
     private String firstName;
     private String lastName;
     private String email;
@@ -11,6 +14,10 @@ public abstract class Person {
     private String country;
     private String zipCode;
     private String notes;
+    private Date createdAt;
+    private Date updatedAt;
+    private String createdBy;
+    private String updatedBy;
     private boolean active;
 
     protected Person(String firstName, String lastName, String email, String phoneNumber) {
@@ -18,6 +25,7 @@ public abstract class Person {
         this.lastName = lastName;
         this.email = email;
         this.phoneNumber = phoneNumber;
+        this.createdAt = new Date();
     }
 
     public String getFirstName() {
@@ -106,5 +114,41 @@ public abstract class Person {
 
     public void setNotes(String notes) {
         this.notes = notes;
+    }
+    public Date getCreatedAt() {
+        return createdAt;
+    }
+    public void setCreatedAt(Date createdAt) {
+        this.createdAt = createdAt;
+    }
+    public Date getUpdatedAt() {
+        return updatedAt;
+    }
+    public void setUpdatedAt(Date updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public String getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(String createdBy) {
+        this.createdBy = createdBy;
+    }
+
+    public String getUpdatedBy() {
+        return updatedBy;
+    }
+
+    public void setUpdatedBy(String updatedBy) {
+        this.updatedBy = updatedBy;
     }
 }
