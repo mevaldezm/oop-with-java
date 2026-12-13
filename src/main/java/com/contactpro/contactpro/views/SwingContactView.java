@@ -12,6 +12,8 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+import javax.swing.UnsupportedLookAndFeelException;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -65,6 +67,8 @@ public class SwingContactView implements ContactView {
     // ------------------------------------------------------------- The window
 
     private void buildWindow() {
+        useNativeLookAndFeel();
+
         frame = new JFrame("ContactPro");
         // Closing the window is the same as clicking Quit, so the controller ends normally
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
@@ -108,6 +112,20 @@ public class SwingContactView implements ContactView {
         frame.pack();
         frame.setLocationRelativeTo(null); // center on screen
         frame.setVisible(true);
+    }
+
+    /**
+     * Makes Swing look like the operating system's own windows (Windows,
+     * macOS, GTK on Linux) instead of Swing's default "Metal" look.
+     * Must run before any component is created. If it fails, Swing simply
+     * keeps its default look.
+     */
+    private static void useNativeLookAndFeel() {
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (ReflectiveOperationException | UnsupportedLookAndFeelException e) {
+            // Not fatal: keep the default look and feel
+        }
     }
 
     private JButton actionButton(String text, MenuOption option) {
