@@ -13,7 +13,12 @@ import java.util.Optional;
  */
 public interface Repository<T, ID> {
 
-    /** Inserts the entity, or replaces the stored one with the same id. */
+    /**
+     * If the entity has no id yet, the implementation assigns a new one
+     * and inserts it; otherwise it replaces the stored entity with that id.
+     *
+     * @return the saved entity, with its id set
+     */
     T save(T entity);
 
     Optional<T> findById(ID id);

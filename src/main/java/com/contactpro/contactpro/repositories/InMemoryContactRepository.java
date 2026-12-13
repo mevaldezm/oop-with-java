@@ -8,18 +8,24 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Thread-safe, in-memory {@link ContactRepository}. Data is lost when the
+ * Thread-safe, in-memory {@link ContactRepository}. Ids are generated from a
+ * counter owned by this instance, starting at 1. Data is lost when the
  * application stops.
  */
 public class InMemoryContactRepository implements ContactRepository {
 
     private final Map<Integer, Contact> store = new ConcurrentHashMap<>();
+    private final AtomicInteger sequence = new AtomicInteger(0);
 
     @Override
     public Contact save(Contact contact) {
         Objects.requireNonNull(contact, "contact must not be null");
+        if (contact.isNew()) {
+            contact.assignId(sequence.incrementAndGet());
+        }
         store.put(contact.getId(), contact);
         return contact;
     }
@@ -33,7 +39,7 @@ public class InMemoryContactRepository implements ContactRepository {
     @Override
     public List<Contact> findAll() {
         return store.values().stream()
-                .sorted(Comparator.comparingInt(Contact::getId))
+                .sorted(Comparator.comparing(Contact::getId))
                 .toList();
     }
 

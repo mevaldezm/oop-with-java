@@ -22,6 +22,40 @@ class InMemoryContactRepositoryTests {
     }
 
     @Test
+    void newContactHasNoIdUntilSaved() {
+        Contact ana = newContact("Ana");
+
+        assertNull(ana.getId());
+        assertTrue(ana.isNew());
+    }
+
+    @Test
+    void saveAssignsSequentialIdsStartingAtOne() {
+        Contact ana = repository.save(newContact("Ana"));
+        Contact luis = repository.save(newContact("Luis"));
+
+        assertEquals(1, ana.getId());
+        assertEquals(2, luis.getId());
+        assertFalse(ana.isNew());
+    }
+
+    @Test
+    void unsavedContactsDoNotConsumeIds() {
+        newContact("Discarded");
+        Contact ana = repository.save(newContact("Ana"));
+
+        assertEquals(1, ana.getId());
+    }
+
+    @Test
+    void eachRepositoryHasItsOwnSequence() {
+        ContactRepository other = new InMemoryContactRepository();
+        repository.save(newContact("Ana"));
+
+        assertEquals(1, other.save(newContact("Luis")).getId());
+    }
+
+    @Test
     void saveThenFindById() {
         Contact ana = repository.save(newContact("Ana"));
 
@@ -37,25 +71,24 @@ class InMemoryContactRepositoryTests {
     }
 
     @Test
-    void savingSameContactAgainReplacesIt() {
+    void savingSameContactAgainKeepsIdAndReplacesIt() {
         Contact ana = repository.save(newContact("Ana"));
+        Integer id = ana.getId();
         ana.setCity("Santo Domingo");
         repository.save(ana);
 
+        assertEquals(id, ana.getId());
         assertEquals(1, repository.count());
-        assertEquals("Santo Domingo", repository.findById(ana.getId()).orElseThrow().getCity());
+        assertEquals("Santo Domingo", repository.findById(id).orElseThrow().getCity());
     }
 
     @Test
     void findAllIsOrderedById() {
-        Contact first = newContact("Ana");
-        Contact second = newContact("Luis");
-        repository.save(second);
-        repository.save(first);
+        Contact ana = repository.save(newContact("Ana"));
+        Contact luis = repository.save(newContact("Luis"));
+        Contact eva = repository.save(newContact("Eva"));
 
-        List<Contact> all = repository.findAll();
-
-        assertEquals(List.of(first, second), all);
+        assertEquals(List.of(ana, luis, eva), repository.findAll());
     }
 
     @Test
@@ -66,6 +99,13 @@ class InMemoryContactRepositoryTests {
         assertFalse(repository.deleteById(ana.getId()));
         assertFalse(repository.existsById(ana.getId()));
         assertEquals(0, repository.count());
+    }
+
+    @Test
+    void idCannotBeReassigned() {
+        Contact ana = repository.save(newContact("Ana"));
+
+        assertThrows(IllegalStateException.class, () -> ana.assignId(99));
     }
 
     @Test

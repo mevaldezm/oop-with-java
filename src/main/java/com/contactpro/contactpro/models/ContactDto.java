@@ -1,7 +1,7 @@
 package com.contactpro.contactpro.models;
 
 public record ContactDto(
-        int id,
+        Integer id,
         String firstName,
         String lastName,
         String email,

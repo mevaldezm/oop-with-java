@@ -3,7 +3,8 @@ package com.contactpro.contactpro.models;
 import java.util.Date;
 
 public abstract class Person {
-    private final int id;
+    /** Assigned by the repository on first save; null until then. */
+    private Integer id;
     private String firstName;
     private String lastName;
     private String email;
@@ -20,8 +21,7 @@ public abstract class Person {
     private String updatedBy;
     private boolean active;
 
-    protected Person(int id, String firstName, String lastName, String email, String phoneNumber) {
-        this.id = id;
+    protected Person(String firstName, String lastName, String email, String phoneNumber) {
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
@@ -129,8 +129,26 @@ public abstract class Person {
         this.updatedAt = updatedAt;
     }
 
-    public int getId() {
+    /** @return the id, or null if this person has not been saved yet */
+    public Integer getId() {
         return id;
+    }
+
+    /** @return true if this person has not been saved yet (has no id) */
+    public boolean isNew() {
+        return id == null;
+    }
+
+    /**
+     * Sets the id once. Intended for repository implementations only.
+     *
+     * @throws IllegalStateException if an id has already been assigned
+     */
+    public void assignId(int id) {
+        if (this.id != null) {
+            throw new IllegalStateException("id already assigned: " + this.id);
+        }
+        this.id = id;
     }
 
     public String getCreatedBy() {
