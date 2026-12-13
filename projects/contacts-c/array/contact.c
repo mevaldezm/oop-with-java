@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#define MAX_CONTACTS 100
+#define MAX_CONTACTS 1000
 #define MIN_RANGE 50
 
 typedef struct {

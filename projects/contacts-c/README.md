@@ -5,7 +5,7 @@ functions and the same `contacts.txt` file**:
 
 | Folder | How it keeps the contacts | Limit |
 |---|---|---|
-| `array/` | A fixed array `contacts[MAX_CONTACTS]` and `num_elems`, the next free position (the program in the book) | 10 contacts |
+| `array/` | A fixed array `contacts[MAX_CONTACTS]` and `num_elems`, the next free position (the program in the book) | 1000 contacts |
 | `linked-list/` | A linked list: each contact is a node created with `malloc` and joined to the next one with `next` | None: it grows as needed |
 
 Compare the two `contact.c` files: the functions have the same names and parameters; only the way the
