@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #define MAX_CONTACTS 1000
-#define MIN_RANGE 50
+#define MIN_RANGE 4
 
 typedef struct {
   char first_name[25];
