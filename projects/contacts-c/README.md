@@ -55,3 +55,9 @@ inside each value) and saves it on `exit`. The menu's actions:
    last node so adding does not have to walk it.
 3. Make `search` find names regardless of upper and lower case.
 4. Keep the list sorted by last name: insert each contact in its place instead of at the end.
+5. Add a contact whose first name is longer than 24 letters. `scanf("%24s", ...)` keeps only the
+   first 24, and the rest is read as the last name, so the "First name is too long" check never
+   runs. Write a `read_line(char *buffer, int size)` function that reads a whole line with
+   `fgets(buffer, size, stdin)`, removes the `'\n'` at its end, and reports an error when there is
+   no `'\n'` because the line did not fit (then skip the rest of the line with `getchar` until
+   `'\n'`). Use it for every value the menu reads.
