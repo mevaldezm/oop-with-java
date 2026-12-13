@@ -11,7 +11,7 @@ classes, interfaces, inheritance, encapsulation and polymorphism.
 
 ## Running it
 
-Requires Java 25. Run these from the project folder (where `pom.xml` is):
+Requires Java 21 or later. Run these from the project folder (where `pom.xml` is):
 
 Terminal:
 ```
