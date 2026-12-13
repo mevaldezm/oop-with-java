@@ -2,17 +2,17 @@
 #include <stdlib.h>
 #include <string.h>
 
-//Cada contacto es un nodo de la lista: no hay un máximo de contactos
+//Each contact is a node of the list: there is no maximum number of contacts
 struct Contact {
   char first_name[25];
   char last_name[25];
   char phone[15];
   struct Contact *next;
 };
-struct Contact *head = NULL; //Primer contacto de la lista
-int num_elems = 0;           //Cantidad de contactos en la lista
+struct Contact *head = NULL; //First contact of the list
+int num_elems = 0;           //Number of contacts in the list
 
-//Devolver el contacto de una posición, o NULL si no existe
+//Return the contact at a position, or NULL if there is none
 struct Contact *contact_at(int index) {
   if (index < 0 || index >= num_elems) {
     return NULL;
@@ -23,7 +23,7 @@ struct Contact *contact_at(int index) {
   }
   return contact;
 }
-//Agregar un contacto al final de la lista
+//Add a contact at the end of the list
 void add_contact(const char *first_name, const char *last_name, const char *phone) {
   if (strlen(first_name) > 24) {
     printf("Error: First name is too long\n");
@@ -53,7 +53,7 @@ void add_contact(const char *first_name, const char *last_name, const char *phon
   }
   num_elems++;
 }
-//Actualizar el contacto de una posición existente
+//Update the contact at an existing position
 void update_contact(int index, const char *first_name,
                     const char *last_name, const char *phone) {
   struct Contact *contact = contact_at(index);
@@ -77,7 +77,7 @@ void update_contact(int index, const char *first_name,
   strcpy_s(contact->last_name, sizeof(contact->last_name), last_name);
   strcpy_s(contact->phone, sizeof(contact->phone), phone);
 }
-//Eliminar contactos: se desenlaza el nodo y se libera su memoria
+//Delete contacts: unlink the node and free its memory
 void remove_contact(int index) {
   struct Contact *contact = contact_at(index);
   if (contact == NULL) {
@@ -92,7 +92,7 @@ void remove_contact(int index) {
   free(contact);
   num_elems--;
 }
-//Imprimir contactos
+//Print contacts
 void print_contact(int index) {
   struct Contact *contact = contact_at(index);
   if (contact == NULL) {
@@ -101,13 +101,13 @@ void print_contact(int index) {
   }
   printf("%s %s %s\n", contact->first_name, contact->last_name, contact->phone);
 }
-//Imprimir todos los contactos
+//Print all contacts
 void print_all_contacts() {
   for (struct Contact *c = head; c != NULL; c = c->next) {
     printf("%s %s %s\n", c->first_name, c->last_name, c->phone);
   }
 }
-//Guardar contactos
+//Save contacts
 void save_contacts() {
   FILE *file;
   if (fopen_s(&file, "contacts.txt", "w") != 0) {
@@ -119,7 +119,7 @@ void save_contacts() {
   }
   fclose(file);
 }
-//Buscar contactos
+//Search contacts
 void search_contact(const char *name) {
   for (struct Contact *c = head; c != NULL; c = c->next) {
     if (strcmp(c->first_name, name) == 0 || strcmp(c->last_name, name) == 0) {
@@ -127,7 +127,7 @@ void search_contact(const char *name) {
     }
   }
 }
-//Liberar la memoria de todos los contactos
+//Free the memory of every contact
 void free_contacts() {
   while (head != NULL) {
     struct Contact *next = head->next;
@@ -136,7 +136,7 @@ void free_contacts() {
   }
   num_elems = 0;
 }
-//Cargar los contactos desde el archivo
+//Load the contacts from the file
 void load_contacts() {
   FILE *file;
   if (0 != fopen_s(&file, "contacts.txt", "r")) {
@@ -153,7 +153,7 @@ void load_contacts() {
   }
   fclose(file);
 }
-//Gestionar los contactos
+//Manage the contacts
 void manage_contacts() {
   char action[50];
   while (1) {
@@ -203,13 +203,13 @@ void manage_contacts() {
   }
 }
 int main() {
-  // Carga todos los contactos desde un archivo
+  // Load all contacts from a file
   load_contacts();
-  // Gestiona los contactos
+  // Manage the contacts
   manage_contacts();
-  // Guarda los contactos
+  // Save the contacts
   save_contacts();
-  // Libera la memoria de la lista
+  // Free the memory of the list
   free_contacts();
   return 0;
 }
