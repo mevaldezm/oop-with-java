@@ -1,7 +1,7 @@
 # ContactPro: a contact manager built in layers (MVC)
 
-ContactPro keeps a list of contacts (add, list, view, edit, delete) in the
-terminal. The program is small on purpose: the point is **how the code is
+ContactPro keeps a list of contacts (add, list, view, edit, delete), either in
+the terminal or in a desktop window. The program is small on purpose: the point is **how the code is
 organised**, not what it does. Each layer has one job, and layers talk to each
 other only through interfaces.
 
@@ -13,9 +13,18 @@ classes, interfaces, inheritance, encapsulation and polymorphism.
 
 Requires Java 25. Run these from the project folder (where `pom.xml` is):
 
+Terminal:
 ```
 mvn -q compile exec:java
 ```
+
+Desktop window (Swing):
+```
+mvn -q compile exec:java "-Dexec.args=--gui"
+```
+
+Both front ends use exactly the same controller, service and repository; only
+the view is different.
 
 No Maven installed? Use the wrapper instead: `./mvnw` (or `mvnw.cmd` on
 Windows) in place of `mvn`. You can also run `ContactProApplication` from your IDE.
@@ -33,6 +42,7 @@ mvn test
  │  View                │ ◄───────────────► │  Controller          │
  │  ContactView         │                   │  ContactController   │
  │  ConsoleContactView  │                   └──────────┬───────────┘
+ │  SwingContactView    │                              │
  └──────────────────────┘                              │ calls
                                                        ▼
                                   ┌────────────────────────────────────┐
@@ -58,7 +68,7 @@ view or *which* storage it is using.
 | Model: storage | `repositories` | `Repository<T, ID>`, `ContactRepository`, `InMemoryContactRepository` | Keep contacts and find them again |
 | Model: rules | `services` | `ContactService`, `ContactMapper`, `ContactNotFoundException` | Decide what is allowed (validation, not-found errors) |
 | Controller | `controllers` | `ContactController` | Decide *what happens next* |
-| View | `views` | `ContactView`, `ConsoleContactView`, `MenuOption` | Talk to the user: ask and show |
+| View | `views` | `ContactView`, `ConsoleContactView`, `SwingContactView` (+ `ContactFormPanel`, `ContactTableModel`), `MenuOption` | Talk to the user: ask and show |
 | Wiring | (root) | `ContactProApplication` | Pick the concrete classes and start |
 
 ## Each layer in detail
@@ -116,11 +126,35 @@ It never prints, never reads the keyboard and never stores anything itself.
 - **`ContactView`** is an **interface**: everything the controller needs from a
   user interface. `prompt...` methods ask for something (returning `null` means
   "cancelled"); `show...` methods only display.
-- **`ConsoleContactView`** implements it for the terminal. Any other front end
-  (a Swing window, a web page) would be another class implementing
-  `ContactView`; the controller would not change.
+- **`ConsoleContactView`** implements it for the terminal: a numbered menu and
+  one question per field.
+- **`SwingContactView`** implements it for a desktop window: a table of
+  contacts, buttons for each action and a form dialog. It is helped by
+  `ContactFormPanel` (the form) and `ContactTableModel` (feeds the table).
 - **`MenuOption`** lists the menu actions without saying how they are shown
-  (numbers in the console, buttons in a window, ...).
+  (numbers in the console, buttons in the window).
+
+The controller cannot tell the two views apart. A third front end (a web page,
+for example) would be one more class implementing `ContactView`.
+
+#### How the Swing view works with a controller that waits
+
+`ContactController.start()` is a loop that *waits* for the next choice
+(`view.promptMenu()`). A console waits for a line of text; a window has no
+"next line", only clicks that arrive whenever the user wants. Two threads solve
+this, as in the Tic-Tac-Toe project:
+
+- the controller runs on the **main thread** and blocks inside `promptMenu()`;
+- Swing handles clicks on its own **event dispatch thread** (EDT). A button's
+  listener puts a `MenuOption` into a `BlockingQueue`, and `promptMenu()` takes
+  it out.
+
+Swing components may only be touched on the EDT, so every `SwingContactView`
+method hands its work over with `runOnEdt` / `callOnEdt`.
+
+One difference is handled inside the view only: a window should always show the
+current list, so after a change (and at start-up) `SwingContactView.promptMenu()`
+answers `LIST` by itself. The controller is unchanged.
 
 ### Wiring (`ContactProApplication`)
 
@@ -129,10 +163,13 @@ It never prints, never reads the keyboard and never stores anything itself.
 ```java
 ContactRepository repository = new InMemoryContactRepository();
 ContactService service = new ContactService(repository);
-ConsoleContactView view = new ConsoleContactView();
+ContactView view = gui ? new SwingContactView() : createConsoleView();
 ContactController controller = new ContactController(service, view);
 controller.start();
 ```
+
+The `view` variable is declared as the interface `ContactView`, so the line
+after it does not care which front end was picked.
 
 Each object receives what it needs through its constructor instead of creating
 it itself. This is called **dependency injection**, and it is what makes the
@@ -161,10 +198,11 @@ place (the service), whatever the UI is.
 | Encapsulation | Private fields with getters/setters in `Person`; `assignId` allows only one assignment |
 | Abstraction | `abstract class Person`; the `ContactView` and `Repository` interfaces |
 | Inheritance | `Contact extends Person`; `ContactRepository extends Repository` |
-| Polymorphism | The controller calls `ContactView` methods; at runtime they run `ConsoleContactView` code (or the fake view in tests) |
-| Generics | `Repository<T, ID>`; `promptEnum` in `ConsoleContactView` works for any enum |
+| Polymorphism | The controller calls `ContactView` methods; at runtime they run `ConsoleContactView` or `SwingContactView` code (or the fake view in tests) |
+| Generics | `Repository<T, ID>`; `promptEnum` in `ConsoleContactView` and `enumChoice` in `ContactFormPanel` work for any enum |
 | Immutability | `ContactDto` is a `record`; `Contact` ids cannot change once assigned |
 | Dependency injection | Constructors of `ContactService`, `ContactController`, `ConsoleContactView` |
+| Inheritance from a library | `ContactFormPanel extends JPanel`, `ContactTableModel extends AbstractTableModel` |
 | Exceptions | `ContactNotFoundException` and `IllegalArgumentException` turned into messages by the controller |
 
 ## Tests
@@ -179,6 +217,8 @@ Each layer is tested on its own (`src/test/java`):
   depends on the `ContactView` interface.
 - `ConsoleContactViewTests`: the console view, fed text through a `Scanner` and
   checked through a `PrintStream`.
+- `SwingHelpersTests`: the Swing form and table model, which need no window on
+  screen. The window itself is checked by running the app.
 
 ## Ideas for exercises
 
@@ -188,6 +228,6 @@ Each layer is tested on its own (`src/test/java`):
    and a service method. Which classes do *not* need to change?
 3. Write a `FileContactRepository` that saves contacts to a file, and switch to
    it by changing one line in `ContactProApplication`.
-4. Write a second front end (for example a Swing `GuiContactView`) without
-   changing `ContactController`.
+4. Add a "Search" box to the Swing window. Does `ContactView` need a new
+   method, or can it reuse an existing one?
 5. Bring back `Customer extends Person` with its own repository and service.
