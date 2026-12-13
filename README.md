@@ -14,17 +14,16 @@ classes, interfaces, inheritance, encapsulation and polymorphism.
 Requires Java 25. Run these from the project folder (where `pom.xml` is):
 
 ```
-./mvnw package
-java -jar target/ContactPro-0.0.1-SNAPSHOT.jar
+mvn -q compile exec:java
 ```
 
-On Windows use `mvnw.cmd package`. You can also run `ContactProApplication`
-from your IDE.
+No Maven installed? Use the wrapper instead: `./mvnw` (or `mvnw.cmd` on
+Windows) in place of `mvn`. You can also run `ContactProApplication` from your IDE.
 
-Run only the tests:
+Run the tests:
 
 ```
-./mvnw test
+mvn test
 ```
 
 ## The layers at a glance
