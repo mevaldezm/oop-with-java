@@ -25,6 +25,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
@@ -47,6 +48,8 @@ import java.util.function.Supplier;
 public class SwingContactView implements ContactView {
 
     private final BlockingQueue<MenuOption> actions = new LinkedBlockingQueue<>();
+    private final AtomicBoolean waitingForAction = new AtomicBoolean(false);
+    private volatile boolean closing = false;
 
     /**
      * The console only lists contacts when asked. A window should always show
@@ -76,6 +79,7 @@ public class SwingContactView implements ContactView {
         frame.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
+                closing = true;
                 actions.offer(MenuOption.QUIT);
             }
         });
@@ -96,8 +100,12 @@ public class SwingContactView implements ContactView {
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2 && table.getSelectedRow() >= 0) {
-                    actions.offer(MenuOption.VIEW); // double-click a row to view it
+                if (SwingUtilities.isLeftMouseButton(e) && e.getClickCount() == 2) {
+                    int row = table.rowAtPoint(e.getPoint());
+                    if (row >= 0) {
+                        table.setRowSelectionInterval(row, row);
+                        offerAction(MenuOption.EDIT); // double-click a row to edit it
+                    }
                 }
             }
         });
@@ -131,23 +139,36 @@ public class SwingContactView implements ContactView {
 
     private JButton actionButton(String text, MenuOption option) {
         JButton button = new JButton(text);
-        button.addActionListener(event -> actions.offer(option));
+        button.addActionListener(event -> offerAction(option));
         return button;
+    }
+
+    /** Queues one user action only while the controller is waiting at the menu. */
+    private void offerAction(MenuOption option) {
+        if (waitingForAction.compareAndSet(true, false)) {
+            actions.offer(option);
+        }
     }
 
     // ------------------------------------------------------------ ContactView
 
     @Override
     public MenuOption promptMenu() {
+        if (closing) {
+            return MenuOption.QUIT;
+        }
         if (refreshNeeded) {
             refreshNeeded = false;
             return MenuOption.LIST;
         }
+        waitingForAction.set(true);
         try {
             return actions.take(); // wait here until a button is clicked
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return null;
+        } finally {
+            waitingForAction.set(false);
         }
     }
 
@@ -176,6 +197,11 @@ public class SwingContactView implements ContactView {
     @Override
     public ContactDto promptNewContact() {
         return showForm("New contact", null);
+    }
+
+    @Override
+    public ContactDto promptNewContact(ContactDto initial) {
+        return showForm("New contact", initial);
     }
 
     @Override
@@ -222,7 +248,11 @@ public class SwingContactView implements ContactView {
     /** Closes the window. With no window left, the program can end. */
     @Override
     public void showGoodbye() {
-        runOnEdt(frame::dispose);
+        if (Thread.currentThread().isInterrupted()) {
+            SwingUtilities.invokeLater(frame::dispose);
+        } else {
+            runOnEdt(frame::dispose);
+        }
     }
 
     // ---------------------------------------------------------------- Helpers
@@ -270,6 +300,9 @@ public class SwingContactView implements ContactView {
     private static <T> T callOnEdt(Supplier<T> task, T fallback) {
         if (SwingUtilities.isEventDispatchThread()) {
             return task.get();
+        }
+        if (Thread.currentThread().isInterrupted()) {
+            return fallback;
         }
         AtomicReference<T> result = new AtomicReference<>(fallback);
         try {

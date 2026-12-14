@@ -1,7 +1,14 @@
 package com.contactpro.models;
 
-import java.util.Date;
+import java.time.Instant;
 
+/**
+ * Common attributes shared by every kind of person in the application.
+ *
+ * Declared {@code abstract} because the app only deals with concrete kinds of
+ * person (currently {@link Contact}, and ready for future subclasses such as
+ * {@code Customer} or {@code Employee}).
+ */
 public abstract class Person {
     /** Assigned by the repository on first save; null until then. */
     private Integer id;
@@ -9,16 +16,9 @@ public abstract class Person {
     private String lastName;
     private String email;
     private String phoneNumber;
-    private String address;
-    private String city;
-    private String state;
-    private String country;
-    private String zipCode;
     private String notes;
-    private Date createdAt;
-    private Date updatedAt;
-    private String createdBy;
-    private String updatedBy;
+    private Instant createdAt;
+    private Instant updatedAt;
     private boolean active;
 
     protected Person(String firstName, String lastName, String email, String phoneNumber) {
@@ -26,7 +26,7 @@ public abstract class Person {
         this.lastName = lastName;
         this.email = email;
         this.phoneNumber = phoneNumber;
-        this.createdAt = new Date();
+        this.createdAt = Instant.now();
     }
 
     public String getFirstName() {
@@ -61,46 +61,6 @@ public abstract class Person {
         this.phoneNumber = phoneNumber;
     }
 
-    public String getAddress() {
-        return address;
-    }
-
-    public void setAddress(String address) {
-        this.address = address;
-    }
-
-    public String getCity() {
-        return city;
-    }
-
-    public void setCity(String city) {
-        this.city = city;
-    }
-
-    public String getState() {
-        return state;
-    }
-
-    public void setState(String state) {
-        this.state = state;
-    }
-
-    public String getCountry() {
-        return country;
-    }
-
-    public void setCountry(String country) {
-        this.country = country;
-    }
-
-    public String getZipCode() {
-        return zipCode;
-    }
-
-    public void setZipCode(String zipCode) {
-        this.zipCode = zipCode;
-    }
-
     public boolean isActive() {
         return active;
     }
@@ -116,16 +76,19 @@ public abstract class Person {
     public void setNotes(String notes) {
         this.notes = notes;
     }
-    public Date getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
-    public void setCreatedAt(Date createdAt) {
+
+    public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
-    public Date getUpdatedAt() {
+
+    public Instant getUpdatedAt() {
         return updatedAt;
     }
-    public void setUpdatedAt(Date updatedAt) {
+
+    public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
     }
 
@@ -149,21 +112,5 @@ public abstract class Person {
             throw new IllegalStateException("id already assigned: " + this.id);
         }
         this.id = id;
-    }
-
-    public String getCreatedBy() {
-        return createdBy;
-    }
-
-    public void setCreatedBy(String createdBy) {
-        this.createdBy = createdBy;
-    }
-
-    public String getUpdatedBy() {
-        return updatedBy;
-    }
-
-    public void setUpdatedBy(String updatedBy) {
-        this.updatedBy = updatedBy;
     }
 }

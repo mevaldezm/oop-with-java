@@ -7,11 +7,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -45,19 +46,14 @@ class FileContactRepositoryTests {
     @Test
     void contactsAreStillThereAfterReopening() {
         Contact ana = newContact("Ana");
-        ana.setAddress("12 Main St");
-        ana.setCity("Springfield");
-        ana.setState("IL");
-        ana.setCountry("USA");
-        ana.setZipCode("62701");
         ana.setNotes("Met at the fair");
         ana.setActive(true);
         ana.setJobTitle("Engineer");
         ana.setCompanyName("Acme");
         ana.setContactType(ContactType.WORK);
         ana.setContactCategory(ContactCategory.CUSTOMER);
-        ana.setUpdatedAt(new Date(1_700_000_000_000L));
-        ana.setCreatedBy("admin");
+        Instant updatedAt = Instant.parse("2023-11-14T22:13:20Z");
+        ana.setUpdatedAt(updatedAt);
         reopen().save(ana);
 
         Contact read = reopen().findById(1).orElseThrow();
@@ -66,11 +62,6 @@ class FileContactRepositoryTests {
         assertEquals("Test", read.getLastName());
         assertEquals("ana@example.com", read.getEmail());
         assertEquals("555-0000", read.getPhoneNumber());
-        assertEquals("12 Main St", read.getAddress());
-        assertEquals("Springfield", read.getCity());
-        assertEquals("IL", read.getState());
-        assertEquals("USA", read.getCountry());
-        assertEquals("62701", read.getZipCode());
         assertEquals("Met at the fair", read.getNotes());
         assertTrue(read.isActive());
         assertEquals("Engineer", read.getJobTitle());
@@ -78,9 +69,7 @@ class FileContactRepositoryTests {
         assertEquals(ContactType.WORK, read.getContactType());
         assertEquals(ContactCategory.CUSTOMER, read.getContactCategory());
         assertEquals(ana.getCreatedAt(), read.getCreatedAt());
-        assertEquals(new Date(1_700_000_000_000L), read.getUpdatedAt());
-        assertEquals("admin", read.getCreatedBy());
-        assertNull(read.getUpdatedBy());
+        assertEquals(updatedAt, read.getUpdatedAt());
     }
 
     @Test
@@ -112,14 +101,14 @@ class FileContactRepositoryTests {
         FileContactRepository repository = reopen();
         Contact ana = repository.save(newContact("Ana"));
         Contact luis = repository.save(newContact("Luis"));
-        ana.setCity("Lima");
+        ana.setCompanyName("Acme");
         repository.save(ana);
         assertTrue(repository.deleteById(luis.getId()));
 
         FileContactRepository again = reopen();
 
         assertEquals(1, again.count());
-        assertEquals("Lima", again.findById(ana.getId()).orElseThrow().getCity());
+        assertEquals("Acme", again.findById(ana.getId()).orElseThrow().getCompanyName());
         assertFalse(again.existsById(luis.getId()));
     }
 
@@ -178,7 +167,7 @@ class FileContactRepositoryTests {
         reopen().save(newContact("Ana"));
         List<String> lines = Files.readAllLines(file());
         String[] fields = lines.get(1).split("\t", -1);
-        fields[15] = "FRIEND";
+        fields[10] = "FRIEND";
         Files.writeString(file(), lines.get(0) + "\n" + String.join("\t", fields) + "\n");
 
         IllegalStateException e = assertThrows(IllegalStateException.class, this::reopen);
@@ -192,5 +181,67 @@ class FileContactRepositoryTests {
 
         assertEquals("a\\tb\\nc\\rd\\\\e\\\\n", FileContactRepository.escape(text));
         assertEquals(text, FileContactRepository.unescape(FileContactRepository.escape(text)));
+    }
+
+    @Test
+    void failedSaveUpdateAndDeleteRollBackInMemoryStateAndCleanUpTempFile() throws IOException {
+        FileContactRepository repository = reopen();
+        Contact ana = repository.save(newContact("Ana"));
+
+        // Replace contacts.tsv with a non-empty directory so atomic/regular move fails
+        Files.delete(file());
+        Files.createDirectory(file());
+        Files.writeString(file().resolve("lock"), "block move");
+
+        assertThrows(UncheckedIOException.class, () -> repository.save(newContact("Luis")));
+        assertEquals(1, repository.count());
+        assertFalse(Files.exists(folder.resolve("contacts.tsv.tmp")));
+
+        Contact updated = newContact("Ana Maria");
+        updated.assignId(ana.getId());
+        assertThrows(UncheckedIOException.class, () -> repository.save(updated));
+        assertEquals("Ana", repository.findById(ana.getId()).orElseThrow().getFirstName());
+        assertFalse(Files.exists(folder.resolve("contacts.tsv.tmp")));
+
+        assertThrows(UncheckedIOException.class, () -> repository.deleteById(ana.getId()));
+        assertTrue(repository.existsById(ana.getId()));
+        assertFalse(Files.exists(folder.resolve("contacts.tsv.tmp")));
+    }
+
+    @Test
+    void duplicateIdsInFileAreRejectedAsDamage() throws IOException {
+        reopen().save(newContact("Ana"));
+        List<String> lines = Files.readAllLines(file());
+        Files.writeString(file(), lines.get(0) + "\n" + lines.get(1) + "\n" + lines.get(1) + "\n");
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, this::reopen);
+
+        assertTrue(e.getMessage().contains("duplicate id"), e.getMessage());
+    }
+
+    @Test
+    void invalidActiveValueIsRejectedAsDamage() throws IOException {
+        reopen().save(newContact("Ana"));
+        List<String> lines = Files.readAllLines(file());
+        String[] fields = lines.get(1).split("\t", -1);
+        fields[6] = "yes";
+        Files.writeString(file(), lines.get(0) + "\n" + String.join("\t", fields) + "\n");
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, this::reopen);
+
+        assertTrue(e.getMessage().contains("invalid boolean value"), e.getMessage());
+    }
+
+    @Test
+    void invalidTimestampIsRejectedAsDamage() throws IOException {
+        reopen().save(newContact("Ana"));
+        List<String> lines = Files.readAllLines(file());
+        String[] fields = lines.get(1).split("\t", -1);
+        fields[11] = "not-a-timestamp";
+        Files.writeString(file(), lines.get(0) + "\n" + String.join("\t", fields) + "\n");
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, this::reopen);
+
+        assertTrue(e.getMessage().startsWith("Line 2 of "), e.getMessage());
     }
 }

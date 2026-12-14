@@ -3,9 +3,16 @@ package com.contactpro.services;
 import com.contactpro.models.ContactCategory;
 import com.contactpro.models.ContactDto;
 import com.contactpro.models.ContactType;
+import com.contactpro.repositories.FileContactRepository;
 import com.contactpro.repositories.InMemoryContactRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -19,8 +26,7 @@ class ContactServiceTests {
     }
 
     private static ContactDto dto(Integer id, String firstName, String lastName, String email) {
-        return new ContactDto(id, firstName, lastName, email, "555-0001",
-                "Calle 1", "Santo Domingo", "DN", "DO", "10101", "notes",
+        return new ContactDto(id, firstName, lastName, email, "555-0001", "notes",
                 true, "Engineer", "Acme", ContactType.WORK, ContactCategory.CUSTOMER);
     }
 
@@ -32,8 +38,7 @@ class ContactServiceTests {
 
         assertEquals(1, created.id());
         assertEquals(new ContactDto(1, input.firstName(), input.lastName(), input.email(),
-                input.phoneNumber(), input.address(), input.city(), input.state(), input.country(),
-                input.zipCode(), input.notes(), input.active(), input.jobTitle(), input.companyName(),
+                input.phoneNumber(), input.notes(), input.active(), input.jobTitle(), input.companyName(),
                 input.contactType(), input.contactCategory()), created);
     }
 
@@ -109,5 +114,41 @@ class ContactServiceTests {
     @Test
     void constructorRequiresRepository() {
         assertThrows(NullPointerException.class, () -> new ContactService(null));
+    }
+
+    @Test
+    void blankEmailIsNormalizedToNullAndNamesAndEmailAreTrimmed() {
+        ContactDto blankEmail = service.create(dto(null, "  Ana  ", "  Perez  ", "   "));
+        assertEquals("Ana", blankEmail.firstName());
+        assertEquals("Perez", blankEmail.lastName());
+        assertNull(blankEmail.email());
+
+        ContactDto paddedEmail = service.create(dto(null, "Luis", "Gomez", " luis@example.com "));
+        assertEquals("luis@example.com", paddedEmail.email());
+    }
+
+    @Test
+    void malformedEmailsWithBadDotsAreRejected() {
+        assertThrows(IllegalArgumentException.class, () -> service.create(dto(null, "Ana", "Perez", "a@.com")));
+        assertThrows(IllegalArgumentException.class, () -> service.create(dto(null, "Ana", "Perez", "a@b..c")));
+        assertThrows(IllegalArgumentException.class, () -> service.create(dto(null, "Ana", "Perez", "a@b.")));
+    }
+
+    @Test
+    void failedUpdateDoesNotMutateStoredContact(@TempDir Path folder) throws IOException {
+        Path file = folder.resolve("contacts.tsv");
+        ContactService fileService = new ContactService(new FileContactRepository(file));
+        ContactDto ana = fileService.create(dto(null, "Ana", "Perez", "ana@example.com"));
+
+        // Block further writes by replacing the file with a non-empty directory
+        Files.delete(file);
+        Files.createDirectory(file);
+        Files.writeString(file.resolve("lock"), "block move");
+
+        assertThrows(UncheckedIOException.class,
+                () -> fileService.update(ana.id(), dto(null, "Changed", "Perez", "changed@example.com")));
+        ContactDto stored = fileService.findById(ana.id()).orElseThrow();
+        assertEquals("Ana", stored.firstName());
+        assertEquals("ana@example.com", stored.email());
     }
 }

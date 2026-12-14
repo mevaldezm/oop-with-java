@@ -74,12 +74,12 @@ class InMemoryContactRepositoryTests {
     void savingSameContactAgainKeepsIdAndReplacesIt() {
         Contact ana = repository.save(newContact("Ana"));
         Integer id = ana.getId();
-        ana.setCity("Santo Domingo");
+        ana.setCompanyName("Acme");
         repository.save(ana);
 
         assertEquals(id, ana.getId());
         assertEquals(1, repository.count());
-        assertEquals("Santo Domingo", repository.findById(id).orElseThrow().getCity());
+        assertEquals("Acme", repository.findById(id).orElseThrow().getCompanyName());
     }
 
     @Test

@@ -15,11 +15,13 @@ import java.util.List;
  */
 class ContactTableModel extends AbstractTableModel {
 
+    private static final long serialVersionUID = 1L;
+
     private static final String[] COLUMNS = {
             "ID", "Name", "Email", "Phone", "Company", "Type", "Category", "Active"
     };
 
-    private List<ContactDto> contacts = new ArrayList<>();
+    private transient List<ContactDto> contacts = new ArrayList<>();
 
     void setContacts(List<ContactDto> contacts) {
         this.contacts = new ArrayList<>(contacts);

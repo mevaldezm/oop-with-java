@@ -13,7 +13,8 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.Date;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -36,9 +37,8 @@ import java.util.Optional;
 public class FileContactRepository implements ContactRepository {
 
     private static final String[] COLUMNS = {
-            "id", "firstName", "lastName", "email", "phoneNumber", "address", "city", "state",
-            "country", "zipCode", "notes", "active", "jobTitle", "companyName", "contactType",
-            "contactCategory", "createdAt", "updatedAt", "createdBy", "updatedBy"};
+            "id", "firstName", "lastName", "email", "phoneNumber", "notes", "active",
+            "jobTitle", "companyName", "contactType", "contactCategory", "createdAt", "updatedAt"};
     private static final String HEADER = String.join("\t", COLUMNS);
 
     private final Path file;
@@ -60,9 +60,21 @@ public class FileContactRepository implements ContactRepository {
 
     @Override
     public synchronized Contact save(Contact contact) {
+        Objects.requireNonNull(contact, "contact must not be null");
+        boolean isNew = contact.isNew();
+        Contact previous = isNew ? null : contacts.findById(contact.getId()).orElse(null);
         Contact saved = contacts.save(contact);
-        write();
-        return saved;
+        try {
+            write();
+            return saved;
+        } catch (RuntimeException e) {
+            if (isNew || previous == null) {
+                contacts.deleteById(saved.getId());
+            } else {
+                contacts.save(previous);
+            }
+            throw e;
+        }
     }
 
     @Override
@@ -83,11 +95,18 @@ public class FileContactRepository implements ContactRepository {
 
     @Override
     public synchronized boolean deleteById(Integer id) {
-        boolean removed = contacts.deleteById(id);
-        if (removed) {
-            write();
+        Optional<Contact> previous = contacts.findById(id);
+        if (previous.isEmpty()) {
+            return false;
         }
-        return removed;
+        contacts.deleteById(id);
+        try {
+            write();
+            return true;
+        } catch (RuntimeException e) {
+            contacts.save(previous.get());
+            throw e;
+        }
     }
 
     @Override
@@ -115,7 +134,11 @@ public class FileContactRepository implements ContactRepository {
             while ((line = reader.readLine()) != null) {
                 lineNumber++;
                 if (!line.isBlank()) {
-                    contacts.save(toContact(line, lineNumber));
+                    Contact contact = toContact(line, lineNumber);
+                    if (contacts.existsById(contact.getId())) {
+                        throw damaged(lineNumber, "duplicate id: " + contact.getId());
+                    }
+                    contacts.save(contact);
                 }
             }
         } catch (IOException e) {
@@ -134,23 +157,16 @@ public class FileContactRepository implements ContactRepository {
         try {
             Contact contact = new Contact(text(fields[1]), text(fields[2]), text(fields[3]), text(fields[4]));
             contact.assignId(Integer.parseInt(fields[0]));
-            contact.setAddress(text(fields[5]));
-            contact.setCity(text(fields[6]));
-            contact.setState(text(fields[7]));
-            contact.setCountry(text(fields[8]));
-            contact.setZipCode(text(fields[9]));
-            contact.setNotes(text(fields[10]));
-            contact.setActive(Boolean.parseBoolean(fields[11]));
-            contact.setJobTitle(text(fields[12]));
-            contact.setCompanyName(text(fields[13]));
-            contact.setContactType(fields[14].isEmpty() ? null : ContactType.valueOf(fields[14]));
-            contact.setContactCategory(fields[15].isEmpty() ? null : ContactCategory.valueOf(fields[15]));
-            contact.setCreatedAt(date(fields[16]));
-            contact.setUpdatedAt(date(fields[17]));
-            contact.setCreatedBy(text(fields[18]));
-            contact.setUpdatedBy(text(fields[19]));
+            contact.setNotes(text(fields[5]));
+            contact.setActive(parseBoolean(fields[6]));
+            contact.setJobTitle(text(fields[7]));
+            contact.setCompanyName(text(fields[8]));
+            contact.setContactType(fields[9].isEmpty() ? null : ContactType.valueOf(fields[9]));
+            contact.setContactCategory(fields[10].isEmpty() ? null : ContactCategory.valueOf(fields[10]));
+            contact.setCreatedAt(instant(fields[11]));
+            contact.setUpdatedAt(instant(fields[12]));
             return contact;
-        } catch (IllegalArgumentException e) {       // a bad number or an unknown type/category
+        } catch (IllegalArgumentException | DateTimeParseException e) { // bad number, timestamp, or enum
             throw damaged(lineNumber, e.getMessage());
         }
     }
@@ -163,8 +179,18 @@ public class FileContactRepository implements ContactRepository {
         return field.isEmpty() ? null : field;
     }
 
-    private static Date date(String field) {
-        return field.isEmpty() ? null : new Date(Long.parseLong(field));
+    private static Instant instant(String field) {
+        return field.isEmpty() ? null : Instant.parse(field);
+    }
+
+    private static boolean parseBoolean(String field) {
+        if ("true".equals(field)) {
+            return true;
+        }
+        if ("false".equals(field)) {
+            return false;
+        }
+        throw new IllegalArgumentException("invalid boolean value: " + field);
     }
 
     // ---------------------------------------------------------------- writing
@@ -176,6 +202,7 @@ public class FileContactRepository implements ContactRepository {
      */
     private void write() {
         Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
+        boolean moved = false;
         try {
             Path folder = file.toAbsolutePath().getParent();
             if (folder != null) {
@@ -194,17 +221,25 @@ public class FileContactRepository implements ContactRepository {
             } catch (AtomicMoveNotSupportedException e) {
                 Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
             }
+            moved = true;
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot write " + file, e);
+        } finally {
+            if (!moved) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException ignored) {
+                    // Best-effort cleanup of the temporary file
+                }
+            }
         }
     }
 
     private static String toLine(Contact c) {
         Object[] values = {
                 c.getId(), c.getFirstName(), c.getLastName(), c.getEmail(), c.getPhoneNumber(),
-                c.getAddress(), c.getCity(), c.getState(), c.getCountry(), c.getZipCode(), c.getNotes(),
-                c.isActive(), c.getJobTitle(), c.getCompanyName(), c.getContactType(), c.getContactCategory(),
-                time(c.getCreatedAt()), time(c.getUpdatedAt()), c.getCreatedBy(), c.getUpdatedBy()};
+                c.getNotes(), c.isActive(), c.getJobTitle(), c.getCompanyName(),
+                c.getContactType(), c.getContactCategory(), c.getCreatedAt(), c.getUpdatedAt()};
         StringBuilder line = new StringBuilder();
         for (int i = 0; i < values.length; i++) {
             if (i > 0) {
@@ -213,10 +248,6 @@ public class FileContactRepository implements ContactRepository {
             line.append(values[i] == null ? "" : escape(values[i].toString()));
         }
         return line.toString();
-    }
-
-    private static Long time(Date date) {
-        return date == null ? null : date.getTime();
     }
 
     // --------------------------------------------------------------- escaping

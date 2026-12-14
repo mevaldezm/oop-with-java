@@ -16,8 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class SwingHelpersTests {
 
     private static ContactDto ana() {
-        return new ContactDto(7, "Ana", "Perez", "ana@example.com", "555-0001",
-                "Calle 1", "Santo Domingo", "DN", "DO", "10101", "Met at a conference",
+        return new ContactDto(7, "Ana", "Perez", "ana@example.com", "555-0001", "Met at a conference",
                 false, "Engineer", "Acme", ContactType.WORK, ContactCategory.SUPPLIER);
     }
 

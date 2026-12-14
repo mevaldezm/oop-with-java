@@ -29,8 +29,7 @@ class ConsoleContactViewTests {
     }
 
     private static ContactDto ana() {
-        return new ContactDto(1, "Ana", "Perez", "ana@example.com", "555-0001",
-                null, "Santo Domingo", null, "DO", null, null,
+        return new ContactDto(1, "Ana", "Perez", "ana@example.com", "555-0001", null,
                 true, "Engineer", "Acme", ContactType.WORK, ContactCategory.CUSTOMER);
     }
 
@@ -61,7 +60,7 @@ class ConsoleContactViewTests {
     void newContactReadsAllFields() {
         ConsoleContactView view = viewWithInput(
                 "Ana", "Perez", "ana@example.com", "555-0001",
-                "", "Santo Domingo", "", "DO", "", "",   // address, city, state, country, zip, notes
+                "",                                        // notes
                 "",                                        // active: keep default (y)
                 "Engineer", "Acme",
                 "bogus", "work",                           // invalid type, then valid
@@ -69,8 +68,7 @@ class ConsoleContactViewTests {
 
         ContactDto dto = view.promptNewContact();
 
-        assertEquals(new ContactDto(null, "Ana", "Perez", "ana@example.com", "555-0001",
-                null, "Santo Domingo", null, "DO", null, null,
+        assertEquals(new ContactDto(null, "Ana", "Perez", "ana@example.com", "555-0001", null,
                 true, "Engineer", "Acme", ContactType.WORK, ContactCategory.CUSTOMER), dto);
         assertTrue(printed().contains("Please choose one of: HOME/WORK"));
     }
@@ -86,7 +84,7 @@ class ConsoleContactViewTests {
                 "",                 // first name: keep
                 "Perez Diaz",       // last name: replace
                 "-",                // email: clear
-                "", "", "", "", "", "", "",  // phone .. notes: keep
+                "", "",             // phone, notes: keep
                 "n",                // active: no
                 "", "", "", "");    // job, company, type, category: keep
 
@@ -130,5 +128,46 @@ class ConsoleContactViewTests {
         view.showError("lastName is required");
 
         assertTrue(printed().contains("Error: lastName is required"));
+    }
+
+    @Test
+    void eofMidNewContactCancelsInsteadOfReturningPartialContact() {
+        ConsoleContactView view = viewWithInput("Ana", "Perez");
+
+        assertNull(view.promptNewContact());
+    }
+
+    @Test
+    void eofDuringEditCancelsInsteadOfSaving() {
+        assertNull(viewWithInput().promptContactChanges(ana()));
+        assertNull(viewWithInput("Ana Maria").promptContactChanges(ana()));
+    }
+
+    @Test
+    void cancelCommandDuringEditReturnsNull() {
+        ConsoleContactView view = viewWithInput("", "!cancel");
+
+        assertNull(view.promptContactChanges(ana()));
+    }
+
+    @Test
+    void constructorRejectsNullStreams() {
+        assertThrows(NullPointerException.class, () -> new ConsoleContactView(null, System.out));
+        assertThrows(NullPointerException.class, () -> new ConsoleContactView(new Scanner(""), null));
+    }
+
+    @Test
+    void newContactRetryPreFillsPreviousValues() {
+        ContactDto draft = new ContactDto(null, "Ana", "Perez", "bad-email", "555-0001", null,
+                true, "Engineer", "Acme", ContactType.WORK, ContactCategory.CUSTOMER);
+        ConsoleContactView view = viewWithInput(
+                "", "", "ana@example.com", "", "", "", "", "", "", "");
+
+        ContactDto fixed = view.promptNewContact(draft);
+
+        assertNull(fixed.id());
+        assertEquals("Ana", fixed.firstName());
+        assertEquals("ana@example.com", fixed.email());
+        assertEquals("Acme", fixed.companyName());
     }
 }

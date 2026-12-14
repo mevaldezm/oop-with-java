@@ -31,7 +31,7 @@ class ContactControllerTests {
 
     private static ContactDto dto(String firstName, String lastName, String email) {
         return new ContactDto(null, firstName, lastName, email, "555-0001",
-                null, null, null, null, null, null, true, null, null, null, null);
+                null, true, null, null, null, null);
     }
 
     @Test
@@ -75,8 +75,8 @@ class ContactControllerTests {
     @Test
     void aFileThatCannotBeWrittenShowsAnErrorInsteadOfStopping(@TempDir Path folder) throws IOException {
         Path notAFolder = Files.createFile(folder.resolve("blocker"));
-        ContactController withFile = new ContactController(
-                new ContactService(new FileContactRepository(notAFolder.resolve("contacts.tsv"))), view);
+        ContactService fileService = new ContactService(new FileContactRepository(notAFolder.resolve("contacts.tsv")));
+        ContactController withFile = new ContactController(fileService, view);
         view.newContacts.add(dto("Ana", "Perez", "ana@example.com"));
 
         withFile.addContact();
@@ -84,6 +84,7 @@ class ContactControllerTests {
         assertEquals(1, view.errors.size());
         assertTrue(view.errors.get(0).startsWith("Cannot write "), view.errors.get(0));
         assertTrue(view.messages.isEmpty());
+        assertTrue(fileService.findAll().isEmpty());
     }
 
     @Test
@@ -148,5 +149,40 @@ class ContactControllerTests {
     void constructorRequiresCollaborators() {
         assertThrows(NullPointerException.class, () -> new ContactController(null, view));
         assertThrows(NullPointerException.class, () -> new ContactController(service, null));
+    }
+
+    @Test
+    void handleRejectsNullOption() {
+        assertThrows(NullPointerException.class, () -> controller.handle(null));
+    }
+
+    @Test
+    void addRetriesWithPreviousDraftAfterValidationError() {
+        ContactDto bad = dto("Ana", "Perez", "bad-email");
+        ContactDto fixed = dto("Ana", "Perez", "ana@example.com");
+        view.newContacts.addAll(List.of(bad, fixed));
+
+        controller.addContact();
+
+        assertEquals(List.of("email is not valid: bad-email"), view.errors);
+        assertEquals(List.of(bad), view.retriedNewContacts);
+        assertEquals(List.of("Contact 1 added."), view.messages);
+        assertEquals("ana@example.com", service.findById(1).orElseThrow().email());
+    }
+
+    @Test
+    void editRetriesWithPreviousDraftAfterValidationError() {
+        ContactDto ana = service.create(dto("Ana", "Perez", "ana@example.com"));
+        ContactDto bad = dto("Ana Maria", "Perez", "bad-email");
+        ContactDto fixed = dto("Ana Maria", "Perez", "ana.maria@example.com");
+        view.ids.add(ana.id());
+        view.changes.addAll(List.of(bad, fixed));
+
+        controller.editContact();
+
+        assertEquals(List.of("email is not valid: bad-email"), view.errors);
+        assertEquals(List.of(ana, bad), view.editedContacts);
+        assertEquals(List.of("Contact 1 updated."), view.messages);
+        assertEquals("ana.maria@example.com", service.findById(ana.id()).orElseThrow().email());
     }
 }

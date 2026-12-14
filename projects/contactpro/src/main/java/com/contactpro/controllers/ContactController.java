@@ -51,6 +51,7 @@ public class ContactController {
 
     /** Runs one menu action. */
     public void handle(MenuOption option) {
+        Objects.requireNonNull(option, "option must not be null");
         switch (option) {
             case LIST -> listContacts();
             case VIEW -> viewContact();
@@ -70,15 +71,23 @@ public class ContactController {
     }
 
     public void addContact() {
-        ContactDto input = view.promptNewContact();
-        if (input == null) {
-            return;
-        }
-        try {
-            ContactDto created = service.create(input);
-            view.showMessage("Contact " + created.id() + " added.");
-        } catch (IllegalArgumentException | UncheckedIOException e) {
-            view.showError(e.getMessage());
+        ContactDto draft = null;
+        while (true) {
+            ContactDto input = draft == null ? view.promptNewContact() : view.promptNewContact(draft);
+            if (input == null) {
+                return;
+            }
+            try {
+                ContactDto created = service.create(input);
+                view.showMessage("Contact " + created.id() + " added.");
+                return;
+            } catch (IllegalArgumentException e) {
+                view.showError(e.getMessage());
+                draft = input;
+            } catch (UncheckedIOException e) {
+                view.showError(e.getMessage());
+                return;
+            }
         }
     }
 
@@ -87,15 +96,23 @@ public class ContactController {
         if (current.isEmpty()) {
             return;
         }
-        ContactDto changes = view.promptContactChanges(current.get());
-        if (changes == null) {
-            return;
-        }
-        try {
-            ContactDto updated = service.update(current.get().id(), changes);
-            view.showMessage("Contact " + updated.id() + " updated.");
-        } catch (IllegalArgumentException | ContactNotFoundException | UncheckedIOException e) {
-            view.showError(e.getMessage());
+        ContactDto draft = current.get();
+        while (true) {
+            ContactDto changes = view.promptContactChanges(draft);
+            if (changes == null) {
+                return;
+            }
+            try {
+                ContactDto updated = service.update(current.get().id(), changes);
+                view.showMessage("Contact " + updated.id() + " updated.");
+                return;
+            } catch (IllegalArgumentException e) {
+                view.showError(e.getMessage());
+                draft = changes;
+            } catch (ContactNotFoundException | UncheckedIOException e) {
+                view.showError(e.getMessage());
+                return;
+            }
         }
     }
 

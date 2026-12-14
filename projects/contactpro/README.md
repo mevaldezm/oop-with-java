@@ -29,8 +29,9 @@ the view is different.
 Contacts are saved in **`contacts.tsv`** in the folder you run it from, so they
 are still there next time. Add `--memory` to keep them in memory only (nothing
 is saved), for example to try things out: `"-Dexec.args=--memory"`, or
-`"-Dexec.args=--gui --memory"` for the window. `contacts.tsv` is listed in
-`.gitignore`, so your contacts never end up in Git.
+`"-Dexec.args=--gui --memory"` for the window. Use `--help` (or `-h`) to list
+the supported flags. `contacts.tsv` is listed in `.gitignore`, so your contacts
+never end up in Git.
 
 No Maven installed? Use the wrapper instead: `./mvnw` (or `mvnw.cmd` on
 Windows) in place of `mvn`. You can also run `ContactProApplication` from your IDE.
@@ -78,14 +79,119 @@ view or *which* storage it is using.
 | View | `views` | `ContactView`, `ConsoleContactView`, `SwingContactView` (+ `ContactFormPanel`, `ContactTableModel`), `MenuOption` | Talk to the user: ask and show |
 | Wiring | (root) | `ContactProApplication` | Pick the concrete classes and start |
 
+### Class diagram
+
+```mermaid
+classDiagram
+    class ContactProApplication
+
+    class ContactController {
+        +start()
+        +handle(MenuOption)
+    }
+
+    class ContactView {
+        <<interface>>
+        +promptMenu() MenuOption
+        +promptContactId() Integer
+        +promptNewContact() ContactDto
+        +promptNewContact(ContactDto) ContactDto
+        +promptContactChanges(ContactDto) ContactDto
+        +confirmDelete(ContactDto) boolean
+        +showContacts(List~ContactDto~)
+        +showContact(ContactDto)
+        +showMessage(String)
+        +showError(String)
+        +showGoodbye()
+    }
+    class ConsoleContactView
+    class SwingContactView
+    class ContactFormPanel
+    class ContactTableModel
+    class ContactIcon
+    class MenuOption {
+        <<enumeration>>
+    }
+
+    class ContactService {
+        +create(ContactDto) ContactDto
+        +findById(int) Optional~ContactDto~
+        +findAll() List~ContactDto~
+        +update(int, ContactDto) ContactDto
+        +delete(int)
+    }
+    class ContactMapper
+    class ContactNotFoundException
+
+    class Repository~T, ID~ {
+        <<interface>>
+        +save(T) T
+        +findById(ID) Optional~T~
+        +findAll() List~T~
+        +existsById(ID) boolean
+        +deleteById(ID) boolean
+        +count() long
+    }
+    class ContactRepository {
+        <<interface>>
+    }
+    class InMemoryContactRepository
+    class FileContactRepository
+
+    class Person {
+        <<abstract>>
+    }
+    class Contact
+    class ContactDto {
+        <<record>>
+    }
+    class ContactType {
+        <<enumeration>>
+    }
+    class ContactCategory {
+        <<enumeration>>
+    }
+
+    ContactProApplication ..> ContactController : wires
+    ContactProApplication ..> ContactService : wires
+    ContactProApplication ..> FileContactRepository : creates
+    ContactProApplication ..> InMemoryContactRepository : creates
+    ContactProApplication ..> ConsoleContactView : creates
+    ContactProApplication ..> SwingContactView : creates
+
+    ContactController --> ContactService
+    ContactController --> ContactView
+    ContactController ..> MenuOption
+
+    ConsoleContactView ..|> ContactView
+    SwingContactView ..|> ContactView
+    SwingContactView --> ContactFormPanel
+    SwingContactView --> ContactTableModel
+    SwingContactView ..> ContactIcon
+
+    ContactService --> ContactRepository
+    ContactService ..> ContactMapper
+    ContactService ..> ContactNotFoundException
+    ContactService ..> ContactDto
+
+    ContactRepository --|> Repository
+    InMemoryContactRepository ..|> ContactRepository
+    FileContactRepository ..|> ContactRepository
+    FileContactRepository *-- InMemoryContactRepository : composition
+
+    Contact --|> Person
+    Contact --> ContactType
+    Contact --> ContactCategory
+```
+
 ## Each layer in detail
 
 ### Model: the data (`models`)
 
 - **`Person`** is an `abstract` class: there is no such thing as "just a person"
   in this app, only kinds of person. It holds what every person has (name,
-  email, address, ...). Its fields are `private` and reached through getters and
-  setters (**encapsulation**).
+  email, phone, notes, active flag and timestamps). Its fields are `private` and
+  reached through getters and setters (**encapsulation**).
 - **`Contact` extends `Person`** (**inheritance**) and adds what only a contact
   has: job title, company, type and category.
 - **`ContactType`** and **`ContactCategory`** are `enum`s: a fixed set of
@@ -118,13 +224,17 @@ called once, so an id can never change afterwards.
   per line with its fields separated by tabs (open it in a text editor or a
   spreadsheet). A tab, a line break or a backslash inside a field is written as
   `\t`, `\n`, `\r` or `\\`, so a note with several lines still takes one line.
-  An empty field means "no value"; dates are stored as milliseconds since 1970.
+  An empty field means "no value"; timestamps (`createdAt`, `updatedAt`) are
+  stored in ISO-8601 format (for example `2026-12-14T10:00:00Z`).
 
-  Two details keep your contacts safe. The new content goes to `contacts.tsv.tmp`
+  Three details keep your contacts safe. The new content goes to `contacts.tsv.tmp`
   first and then *replaces* the old file in one step, so a crash halfway leaves
-  the old file complete. And a file that cannot be read (a wrong header, a line
-  with missing fields, an unknown category) stops the program with a message
-  naming the line, instead of being overwritten by the next save.
+  the old file complete. If writing fails (for example, the file is locked by
+  another program), the in-memory change is rolled back and the temporary file is
+  removed, so memory and disk stay in sync. And a file that cannot be read (a
+  wrong header, a line with missing fields, duplicate ids, or an unknown category)
+  stops the program with a message naming the line, instead of being overwritten
+  by the next save.
 
   A database version would implement the same interface and let the database
   pick ids.
@@ -227,8 +337,9 @@ layers swappable and testable.
    `view.showMessage("Contact 1 added.")`.
 
 If validation fails in step 3, the service throws `IllegalArgumentException`,
-the controller catches it and calls `view.showError(...)`. The rule lives in one
-place (the service), whatever the UI is.
+the controller catches it, calls `view.showError(...)`, and re-opens the form
+pre-filled with what the user entered so they can fix the mistake (or cancel).
+The rule lives in one place (the service), whatever the UI is.
 
 ## OOP concepts you can find in the code
 
@@ -238,8 +349,9 @@ place (the service), whatever the UI is.
 | Abstraction | `abstract class Person`; the `ContactView` and `Repository` interfaces |
 | Inheritance | `Contact extends Person`; `ContactRepository extends Repository` |
 | Polymorphism | The controller calls `ContactView` methods; at runtime they run `ConsoleContactView` or `SwingContactView` code (or the fake view in tests) |
+| Default methods | `ContactView.promptNewContact(ContactDto)` provides a fallback so simpler views only need to implement `promptNewContact()` |
 | Generics | `Repository<T, ID>`; `promptEnum` in `ConsoleContactView` and `enumChoice` in `ContactFormPanel` work for any enum |
-| Immutability | `ContactDto` is a `record`; `Contact` ids cannot change once assigned |
+| Immutability | `ContactDto` is a `record`; `Person` timestamps use `java.time.Instant`; `Contact` ids cannot change once assigned |
 | Dependency injection | Constructors of `ContactService`, `ContactController`, `ConsoleContactView` |
 | Inheritance from a library | `ContactFormPanel extends JPanel`, `ContactTableModel extends AbstractTableModel` |
 | Composition | `FileContactRepository` has an `InMemoryContactRepository` and passes work to it instead of extending it |

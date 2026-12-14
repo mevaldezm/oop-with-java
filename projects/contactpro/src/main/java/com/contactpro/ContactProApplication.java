@@ -9,10 +9,10 @@ import com.contactpro.views.ConsoleContactView;
 import com.contactpro.views.ContactView;
 import com.contactpro.views.SwingContactView;
 
+import javax.swing.JOptionPane;
+import java.awt.GraphicsEnvironment;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.List;
 
 /**
  * Builds the application and starts it.
@@ -28,25 +28,71 @@ import java.util.List;
 public class ContactProApplication {
 
     static final Path CONTACTS_FILE = Path.of("contacts.tsv");
+    private static final String USAGE = "Usage: ContactPro [--gui] [--memory] [--help]";
+
+    record Options(boolean gui, boolean memory, boolean help) {
+    }
 
     public static void main(String[] args) {
-        List<String> options = Arrays.asList(args);
-        boolean gui = options.contains("--gui");
-        boolean memory = options.contains("--memory");
-
-        ContactRepository repository;                                              // Model: storage
+        Options options;
         try {
-            repository = memory ? new InMemoryContactRepository() : new FileContactRepository(CONTACTS_FILE);
-        } catch (IllegalStateException | UncheckedIOException e) {
-            System.err.println("ContactPro cannot start: " + e.getMessage());
+            options = parseArgs(args);
+        } catch (IllegalArgumentException e) {
+            System.err.println(e.getMessage());
+            System.err.println(USAGE);
             System.exit(1);
             return;
         }
-        ContactService service = new ContactService(repository);                  // Model: business rules
-        ContactView view = gui ? new SwingContactView() : createConsoleView();   // View
-        ContactController controller = new ContactController(service, view);     // Controller
+        if (options.help()) {
+            System.out.println(USAGE);
+            return;
+        }
+
+        ContactRepository repository;                                                      // Model: storage
+        try {
+            repository = options.memory()
+                    ? new InMemoryContactRepository()
+                    : new FileContactRepository(CONTACTS_FILE);
+        } catch (IllegalStateException | UncheckedIOException e) {
+            reportStartupError(options.gui(), e.getMessage());
+            System.exit(1);
+            return;
+        }
+        ContactService service = new ContactService(repository);                          // Model: business rules
+        if (options.gui() && GraphicsEnvironment.isHeadless()) {
+            reportStartupError(false, "no display available for --gui mode");
+            System.exit(1);
+            return;
+        }
+        ContactView view = options.gui() ? new SwingContactView() : createConsoleView();  // View
+        ContactController controller = new ContactController(service, view);              // Controller
 
         controller.start();
+    }
+
+    static Options parseArgs(String[] args) {
+        boolean gui = false;
+        boolean memory = false;
+        boolean help = false;
+        if (args != null) {
+            for (String arg : args) {
+                switch (arg) {
+                    case "--gui" -> gui = true;
+                    case "--memory" -> memory = true;
+                    case "--help", "-h" -> help = true;
+                    default -> throw new IllegalArgumentException("Unknown option: " + arg);
+                }
+            }
+        }
+        return new Options(gui, memory, help);
+    }
+
+    private static void reportStartupError(boolean gui, String reason) {
+        String message = "ContactPro cannot start: " + reason;
+        System.err.println(message);
+        if (gui && !GraphicsEnvironment.isHeadless()) {
+            JOptionPane.showMessageDialog(null, message, "ContactPro", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     /** The banner is a console-only extra (not part of ContactView). */

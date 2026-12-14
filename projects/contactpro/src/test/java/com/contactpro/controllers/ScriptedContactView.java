@@ -24,6 +24,7 @@ class ScriptedContactView implements ContactView {
 
     final List<List<ContactDto>> shownLists = new ArrayList<>();
     final List<ContactDto> shownContacts = new ArrayList<>();
+    final List<ContactDto> retriedNewContacts = new ArrayList<>();
     final List<ContactDto> editedContacts = new ArrayList<>();
     final List<String> messages = new ArrayList<>();
     final List<String> errors = new ArrayList<>();
@@ -41,6 +42,12 @@ class ScriptedContactView implements ContactView {
 
     @Override
     public ContactDto promptNewContact() {
+        return newContacts.poll();
+    }
+
+    @Override
+    public ContactDto promptNewContact(ContactDto initial) {
+        retriedNewContacts.add(initial);
         return newContacts.poll();
     }
 

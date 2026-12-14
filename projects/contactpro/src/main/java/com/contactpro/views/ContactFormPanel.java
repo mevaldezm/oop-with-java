@@ -27,15 +27,12 @@ import java.awt.Insets;
  */
 class ContactFormPanel extends JPanel {
 
+    private static final long serialVersionUID = 1L;
+
     private final JTextField firstName = new JTextField(20);
     private final JTextField lastName = new JTextField(20);
     private final JTextField email = new JTextField(20);
     private final JTextField phone = new JTextField(20);
-    private final JTextField address = new JTextField(20);
-    private final JTextField city = new JTextField(20);
-    private final JTextField state = new JTextField(20);
-    private final JTextField country = new JTextField(20);
-    private final JTextField zipCode = new JTextField(20);
     private final JTextField jobTitle = new JTextField(20);
     private final JTextField company = new JTextField(20);
     private final JComboBox<ContactType> type = enumChoice(ContactType.values());
@@ -56,11 +53,6 @@ class ContactFormPanel extends JPanel {
         addRow("Last name *", lastName);
         addRow("Email", email);
         addRow("Phone", phone);
-        addRow("Address", address);
-        addRow("City", city);
-        addRow("State", state);
-        addRow("Country", country);
-        addRow("Zip code", zipCode);
         addRow("Job title", jobTitle);
         addRow("Company", company);
         addRow("Type", type);
@@ -78,7 +70,6 @@ class ContactFormPanel extends JPanel {
         return new ContactDto(
                 id,
                 text(firstName), text(lastName), text(email), text(phone),
-                text(address), text(city), text(state), text(country), text(zipCode),
                 text(notes.getText()),
                 active.isSelected(),
                 text(jobTitle), text(company),
@@ -89,8 +80,7 @@ class ContactFormPanel extends JPanel {
     /** Turns the form into a read-only display. */
     void setReadOnly() {
         for (JTextField field : new JTextField[] {
-                firstName, lastName, email, phone, address, city, state,
-                country, zipCode, jobTitle, company }) {
+                firstName, lastName, email, phone, jobTitle, company }) {
             field.setEditable(false);
         }
         notes.setEditable(false);
@@ -104,11 +94,6 @@ class ContactFormPanel extends JPanel {
         lastName.setText(c.lastName());
         email.setText(c.email());
         phone.setText(c.phoneNumber());
-        address.setText(c.address());
-        city.setText(c.city());
-        state.setText(c.state());
-        country.setText(c.country());
-        zipCode.setText(c.zipCode());
         jobTitle.setText(c.jobTitle());
         company.setText(c.companyName());
         type.setSelectedItem(c.contactType());

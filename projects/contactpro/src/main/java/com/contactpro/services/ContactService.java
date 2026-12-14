@@ -4,7 +4,7 @@ import com.contactpro.models.Contact;
 import com.contactpro.models.ContactDto;
 import com.contactpro.repositories.ContactRepository;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
  */
 public class ContactService {
 
-    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@.\\s]+(\\.[^@.\\s]+)+$");
 
     private final ContactRepository repository;
 
@@ -32,8 +32,8 @@ public class ContactService {
      * @throws IllegalArgumentException if the data is invalid
      */
     public ContactDto create(ContactDto dto) {
-        validate(dto);
-        Contact contact = ContactMapper.toNewEntity(dto);
+        ContactDto normalized = validateAndNormalize(dto);
+        Contact contact = ContactMapper.toNewEntity(normalized);
         return ContactMapper.toDto(repository.save(contact));
     }
 
@@ -54,11 +54,11 @@ public class ContactService {
      * @throws IllegalArgumentException if the data is invalid
      */
     public ContactDto update(int id, ContactDto dto) {
-        validate(dto);
-        Contact contact = repository.findById(id).orElseThrow(() -> new ContactNotFoundException(id));
-        ContactMapper.copyEditableFields(dto, contact);
-        contact.setUpdatedAt(new Date());
-        return ContactMapper.toDto(repository.save(contact));
+        ContactDto normalized = validateAndNormalize(dto);
+        Contact existing = repository.findById(id).orElseThrow(() -> new ContactNotFoundException(id));
+        Contact updated = ContactMapper.toUpdatedEntity(existing, normalized);
+        updated.setUpdatedAt(Instant.now());
+        return ContactMapper.toDto(repository.save(updated));
     }
 
     /** @throws ContactNotFoundException if no contact has that id */
@@ -68,7 +68,7 @@ public class ContactService {
         }
     }
 
-    private static void validate(ContactDto dto) {
+    private static ContactDto validateAndNormalize(ContactDto dto) {
         if (dto == null) {
             throw new IllegalArgumentException("contact data is required");
         }
@@ -78,9 +78,16 @@ public class ContactService {
         if (isBlank(dto.lastName())) {
             throw new IllegalArgumentException("lastName is required");
         }
-        if (!isBlank(dto.email()) && !EMAIL.matcher(dto.email()).matches()) {
-            throw new IllegalArgumentException("email is not valid: " + dto.email());
+        String firstName = dto.firstName().trim();
+        String lastName = dto.lastName().trim();
+        String email = isBlank(dto.email()) ? null : dto.email().trim();
+        if (email != null && !EMAIL.matcher(email).matches()) {
+            throw new IllegalArgumentException("email is not valid: " + email);
         }
+        return new ContactDto(
+                dto.id(), firstName, lastName, email, dto.phoneNumber(),
+                dto.notes(), dto.active(), dto.jobTitle(), dto.companyName(),
+                dto.contactType(), dto.contactCategory());
     }
 
     private static boolean isBlank(String value) {

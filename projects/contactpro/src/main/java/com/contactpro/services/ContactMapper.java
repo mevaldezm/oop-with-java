@@ -16,11 +16,6 @@ final class ContactMapper {
                 contact.getLastName(),
                 contact.getEmail(),
                 contact.getPhoneNumber(),
-                contact.getAddress(),
-                contact.getCity(),
-                contact.getState(),
-                contact.getCountry(),
-                contact.getZipCode(),
                 contact.getNotes(),
                 contact.isActive(),
                 contact.getJobTitle(),
@@ -36,17 +31,26 @@ final class ContactMapper {
         return contact;
     }
 
+    /**
+     * Creates an updated copy of an existing contact without mutating the original
+     * stored entity, preserving its id and audit metadata.
+     */
+    static Contact toUpdatedEntity(Contact existing, ContactDto dto) {
+        Contact updated = new Contact(dto.firstName(), dto.lastName(), dto.email(), dto.phoneNumber());
+        if (existing.getId() != null) {
+            updated.assignId(existing.getId());
+        }
+        updated.setCreatedAt(existing.getCreatedAt());
+        copyEditableFields(dto, updated);
+        return updated;
+    }
+
     /** Copies every editable field from the DTO onto the contact. The id is never changed. */
     static void copyEditableFields(ContactDto dto, Contact contact) {
         contact.setFirstName(dto.firstName());
         contact.setLastName(dto.lastName());
         contact.setEmail(dto.email());
         contact.setPhoneNumber(dto.phoneNumber());
-        contact.setAddress(dto.address());
-        contact.setCity(dto.city());
-        contact.setState(dto.state());
-        contact.setCountry(dto.country());
-        contact.setZipCode(dto.zipCode());
         contact.setNotes(dto.notes());
         contact.setActive(dto.active());
         contact.setJobTitle(dto.jobTitle());
